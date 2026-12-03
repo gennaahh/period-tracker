@@ -410,19 +410,25 @@ fun SettingsScreen(vm: CycleViewModel) {
 // ---------------------------------------------------------------- footer
 
 private const val REPO_URL = "https://github.com/gennaahh/period-tracker"
+private const val RELEASES_URL = "$REPO_URL/releases/latest"
 
-/** GitHub link, share link and "Made with ♥". Links open in the browser; the app itself stays offline. */
+/**
+ * GitHub link, share link, version and "Made with ♥". Links open in the browser; the app itself
+ * stays offline and never checks for updates, so the user is pointed to GitHub to get them.
+ */
 @Composable
 private fun Footer() {
     val context = LocalContext.current
+    fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+    }
     Column(
         Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconButton(onClick = {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) }
-            }) {
+            IconButton(onClick = { open(REPO_URL) }) {
                 Icon(AppIcons.GitHub, contentDescription = "Open on GitHub", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             IconButton(onClick = {
@@ -432,7 +438,16 @@ private fun Footer() {
                 Icon(AppIcons.Share, contentDescription = "Share link", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        version?.let {
+            Text(
+                "Version $it",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        TextButton(onClick = { open(RELEASES_URL) }) { Text("Get updates on GitHub") }
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Made with", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(4.dp))
             Icon(AppIcons.Heart, contentDescription = "love", tint = CycleColors.period, modifier = Modifier.size(14.dp))
