@@ -1,6 +1,7 @@
 package app.privatecycle.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -77,6 +78,9 @@ import java.time.temporal.ChronoUnit
 fun SettingsScreen(vm: CycleViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val appVersion = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+    }
 
     // The file is picked first, then the passphrase is asked for. Passphrases are never stored.
     var exportUri by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -214,6 +218,11 @@ fun SettingsScreen(vm: CycleViewModel) {
                     "Next period = last start + your average cycle (last 6 cycles; 28 days until one is logged).\n\n" +
                     "Ovulation is estimated 14 days before the next period; the fertile window is the 5 days before it plus the day after.\n\n" +
                     "These are estimates only. Don't rely on them for contraception."
+            }
+            RowDivider()
+            // The app never goes online, so updates are downloaded from GitHub by the user.
+            SettingsRow(AppIcons.Import, "Version ${appVersion ?: "?"}", "Get updates on GitHub") {
+                openUrl(context, RELEASES_URL)
             }
         }
 
@@ -412,45 +421,26 @@ fun SettingsScreen(vm: CycleViewModel) {
 private const val REPO_URL = "https://github.com/gennaahh/period-tracker"
 private const val RELEASES_URL = "$REPO_URL/releases/latest"
 
-/**
- * GitHub link, share link, version and "Made with ♥". Links open in the browser; the app itself
- * stays offline and never checks for updates, so the user is pointed to GitHub to get them.
- */
+private fun openUrl(context: Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+}
+
+/** GitHub and share-link icons. Links open in the browser; the app itself stays offline. */
 @Composable
 private fun Footer() {
     val context = LocalContext.current
-    fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-    val version = remember {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
-    }
-    Column(
+    Row(
         Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconButton(onClick = { open(REPO_URL) }) {
-                Icon(AppIcons.GitHub, contentDescription = "Open on GitHub", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            IconButton(onClick = {
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, REPO_URL)
-                runCatching { context.startActivity(Intent.createChooser(send, null)) }
-            }) {
-                Icon(AppIcons.Share, contentDescription = "Share link", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        IconButton(onClick = { openUrl(context, REPO_URL) }) {
+            Icon(AppIcons.GitHub, contentDescription = "Open on GitHub", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        version?.let {
-            Text(
-                "Version $it",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
-        TextButton(onClick = { open(RELEASES_URL) }) { Text("Get updates on GitHub") }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Made with", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(4.dp))
-            Icon(AppIcons.Heart, contentDescription = "love", tint = CycleColors.period, modifier = Modifier.size(14.dp))
+        IconButton(onClick = {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, REPO_URL)
+            runCatching { context.startActivity(Intent.createChooser(send, null)) }
+        }) {
+            Icon(AppIcons.Share, contentDescription = "Share link", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
