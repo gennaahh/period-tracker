@@ -2,18 +2,32 @@
 
 An Android app that keeps all data on the phone. There's no server, no account and no internet.
 
+## Download
+
+**[⬇ Download the latest version (APK)](https://github.com/gennaahh/period-tracker/releases/latest)**
+
+Cycle is **Android only** (Android 8.0 or newer). There's no iPhone version, and it isn't on the Play Store.
+
+To install:
+1. On your Android phone, open the link above and download `Cycle-<version>.apk` under *Assets*.
+2. Open the downloaded file. When Android asks, allow your browser or file manager to "Install unknown apps". You can turn that off again afterwards.
+3. On Samsung phones, *Auto Blocker* (Settings → Security and privacy) blocks installs from outside the store. Turn it off while installing if it's on.
+
+**Updates:** the app never goes online, so it can't update itself or tell you about new versions. To check, tap *Settings → About → Version* (it opens the latest release here), then download and install the new APK over the old one. Your data stays. Export a backup first, just in case.
+
 <p>
-  <img src="docs/screenshots/calendar-light.png" width="200" alt="Calendar, light">
-  <img src="docs/screenshots/calendar-true-black.png" width="200" alt="Calendar, true black">
-  <img src="docs/screenshots/history.png" width="200" alt="History">
-  <img src="docs/screenshots/settings.png" width="200" alt="Settings">
+  <img src="docs/screenshots/calendar-light.png" width="180" alt="Calendar, light">
+  <img src="docs/screenshots/calendar-true-black.png" width="180" alt="Calendar, true black">
+  <img src="docs/screenshots/log-day.png" width="180" alt="Logging a day">
+  <img src="docs/screenshots/history.png" width="180" alt="History">
+  <img src="docs/screenshots/settings.png" width="180" alt="Settings">
 </p>
 
 ## Privacy guarantees (and where they come from)
 
 | Guarantee | How |
 |---|---|
-| Can't send data anywhere | `INTERNET` permission is **not** requested and is actively stripped from any library (`AndroidManifest.xml`, `tools:node="remove"`). Android blocks all network access for apps without it. Verify on the phone: *Settings → Apps → Cycle → Permissions* shows none. |
+| Can't send data anywhere | `INTERNET` permission is **not** requested and is actively stripped from any library (`AndroidManifest.xml`, `tools:node="remove"`). Android blocks all network access for apps without it. Verify on the phone: *Settings → Apps → Cycle → Permissions* lists only Notifications. The GitHub links in Settings open in your browser; the app itself never connects. |
 | Not copied to Google/Samsung cloud | `allowBackup="false"` + `data_extraction_rules.xml` excluding everything |
 | Other apps can't read it | Stored in the app's private internal storage (`files/cycle_data.json`), protected by Android's file-based encryption |
 | Not visible in screenshots/recents | `FLAG_SECURE` on the window (on by default; can be turned off in Settings → Privacy after a warning). Hidden in recent apps either way on Android 13+ (`setRecentsScreenshotEnabled(false)`) |
@@ -22,26 +36,29 @@ An Android app that keeps all data on the phone. There's no server, no account a
 ## Features
 - Calendar (swipe between months, fits on one screen) with logged periods, predicted periods, estimated fertile window and ovulation
 - Per-day log: flow (spotting → heavy), symptoms, mood, note
-- One-tap "Period started today" / "Still on period"
+- One tap to mark "Period started" or edit today
 - History: every cycle with period and cycle length, averages, most frequent symptoms
 - **Encrypted backup export / import** (see below)
-- Optional reminders (all off by default): upcoming period, fertile window, daily log, overdue backup, at a time you choose. The lock screen only shows "Reminder".
+- Optional reminders (all off by default): upcoming period (on the day or up to 3 days before; tap the row to change), fertile window, daily log, overdue backup, at a time you choose. The lock screen only shows "Reminder".
 - Themes: Auto / Light / Dark, an optional true-black (AMOLED) mode, and seven accent colours (pink, red, orange, yellow, green, blue, purple) tuned for both light and dark
+- Screenshot blocking on by default (*Settings → Privacy*); turning it off asks you to confirm first
 
 ## Backups
-*Backup tab → Export encrypted backup* asks where to save the file (phone storage, SD card or USB drive) and then for a passphrase.
+*Settings → Data → Export backup* asks where to save the file (phone storage, SD card or USB drive) and then for a passphrase.
 
 - Format: AES-256-GCM, key derived from the passphrase with PBKDF2-HMAC-SHA256 (310,000 iterations, random salt). See `data/BackupCrypto.kt`.
-- A wrong passphrase or a modified file is detected and rejected. Nothing changes until she confirms the restore.
+- A wrong passphrase or a modified file is detected and rejected. Nothing changes until you confirm the restore.
 - **Import** replaces the app's current data with the backup's contents after confirmation. Use this when moving to a new phone.
 - Forgetting the passphrase means that backup can't be recovered. That's the point of the encryption.
 - Smart Switch and Google backup will **not** transfer this app's data (by design). To move to a new phone: export, copy the file over, install the app, then import.
 
-## Build and install (≈15 minutes the first time)
+## Build from source (≈15 minutes the first time)
+Most people should use the [download](#download) above. To build it yourself:
+
 1. Install [Android Studio](https://developer.android.com/studio) and open this `PrivateCycle` folder. Accept the SDK license prompts and let it sync.
 2. **Build → Build App Bundle(s)/APK(s) → Build APK(s).** Output: `app/build/outputs/apk/debug/app-debug.apk`
    (or for a smaller, optimized build: `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`).
-3. Install on her Samsung, either way:
+3. Install on your phone, either way:
    - **USB:** enable *Developer options → USB debugging*, plug in, press ▶ Run in Android Studio; or
    - **File:** copy the APK to the phone, open it in *My Files*, and allow "Install unknown apps" for My Files when asked. You can turn that permission off again afterwards.
 4. Samsung's "Auto Blocker" (Settings → Security and privacy) blocks sideloading. Turn it off temporarily if it's on.
@@ -77,7 +94,8 @@ app/src/main/java/app/privatecycle/
   ui/HomeScreen.kt         summary card + calendar
   ui/DayEditorDialog.kt    log a day
   ui/HistoryScreen.kt      cycle history + stats
-  ui/SettingsScreen.kt     privacy info, backup, delete all
+  ui/SettingsScreen.kt     appearance, reminders, privacy, backup, about
+  reminders/               daily alarm + private notifications
 ```
 
 ## How predictions work
@@ -85,8 +103,3 @@ app/src/main/java/app/privatecycle/
 - Next period = last start + average of the last 6 cycle lengths (15–60 days; 28 by default).
 - Ovulation ≈ next period − 14 days; fertile window = ovulation − 5 … ovulation + 1.
 - These are estimates only. They're **not** suitable as contraception.
-
-## Ideas for later
-- PIN / fingerprint lock (`androidx.biometric`)
-- Reminders (local notifications, which still need no internet)
-- Custom symptoms
