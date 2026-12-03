@@ -1,6 +1,12 @@
 package app.privatecycle.ui
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.text.format.DateFormat
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,6 +40,9 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,8 +63,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.privatecycle.data.DayEntry
+import app.privatecycle.data.ReminderSettings
+import app.privatecycle.data.Reminders
+import app.privatecycle.reminders.Notifier
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 
 @Composable
@@ -71,6 +85,31 @@ fun SettingsScreen(vm: CycleViewModel) {
     var message by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<Pair<String, String>?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var pickPeriodDays by remember { mutableStateOf(false) }
+    var pickTime by remember { mutableStateOf(false) }
+    var notificationsBlocked by remember { mutableStateOf(false) }
+
+    // Turning a reminder on asks for the notification permission first (Android 13+).
+    var pendingReminders by remember { mutableStateOf<ReminderSettings?>(null) }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val wanted = pendingReminders
+        pendingReminders = null
+        if (granted && Notifier.canPost(context)) wanted?.let(vm::updateReminders) else notificationsBlocked = true
+    }
+    fun changeReminders(new: ReminderSettings) {
+        val old = vm.reminders
+        val turningOn = (new.period && !old.period) || (new.fertile && !old.fertile) ||
+            (new.dailyLog && !old.dailyLog) || (new.backup && !old.backup)
+        when {
+            !turningOn || Notifier.canPost(context) -> vm.updateReminders(new)
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED -> {
+                pendingReminders = new
+                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            else -> notificationsBlocked = true
+        }
+    }
 
     val createDoc = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
@@ -88,6 +127,37 @@ fun SettingsScreen(vm: CycleViewModel) {
 
         Section("Appearance") {
             AppearanceSettings(vm.appearance, vm::updateAppearance)
+        }
+
+        Section("Reminders") {
+            val r = vm.reminders
+            SwitchRow(
+                icon = AppIcons.Drop,
+                title = "Period",
+                subtitle = if (r.period) Reminders.periodLabel(r.periodDaysBefore) else "Before it's due",
+                subtitleIsValue = r.period,
+                checked = r.period,
+                onCheckedChange = { changeReminders(r.copy(period = it)) },
+                onClick = { if (r.period) pickPeriodDays = true else changeReminders(r.copy(period = true)) },
+            )
+            RowDivider()
+            SwitchRow(AppIcons.Sprout, "Fertile window", "When it starts", checked = r.fertile) {
+                changeReminders(r.copy(fertile = it))
+            }
+            RowDivider()
+            SwitchRow(AppIcons.Pencil, "Log today", "If the day isn't logged yet", checked = r.dailyLog) {
+                changeReminders(r.copy(dailyLog = it))
+            }
+            RowDivider()
+            SwitchRow(AppIcons.Export, "Backup", "Weekly while one is overdue", checked = r.backup) {
+                changeReminders(r.copy(backup = it))
+            }
+            if (r.anyOn) {
+                RowDivider()
+                SettingsRow(AppIcons.Clock, "Time", r.time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))) {
+                    pickTime = true
+                }
+            }
         }
 
         Section("Data") {
@@ -123,7 +193,8 @@ fun SettingsScreen(vm: CycleViewModel) {
                     "• The app has no internet permission, so Android blocks it from sending anything.\n" +
                     "• Google and Samsung cloud backups are off for this app.\n" +
                     "• Backups are encrypted with your passphrase (AES-256). Without it, nobody can open them, including you.\n" +
-                    "• Screenshots are blocked and the app is hidden in recent apps."
+                    "• Screenshots are blocked and the app is hidden in recent apps.\n" +
+                    "• Reminders only say \"Reminder\" on the lock screen."
             }
             RowDivider()
             SettingsRow(AppIcons.Info, "About predictions", "Estimates, not contraception") {
@@ -207,6 +278,62 @@ fun SettingsScreen(vm: CycleViewModel) {
                 }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (pickPeriodDays) {
+        AlertDialog(
+            onDismissRequest = { pickPeriodDays = false },
+            title = { Text("Period reminder") },
+            text = {
+                Column {
+                    Reminders.PERIOD_DAY_CHOICES.forEach { d ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.small)
+                                .clickable {
+                                    vm.updateReminders(vm.reminders.copy(periodDaysBefore = d))
+                                    pickPeriodDays = false
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = vm.reminders.periodDaysBefore == d, onClick = null, modifier = Modifier.padding(12.dp))
+                            Text(Reminders.periodLabel(d), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { pickPeriodDays = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (pickTime) {
+        ReminderTimeDialog(
+            initial = vm.reminders,
+            onDismiss = { pickTime = false },
+            onConfirm = { h, m ->
+                vm.updateReminders(vm.reminders.copy(hour = h, minute = m))
+                pickTime = false
+            },
+        )
+    }
+
+    if (notificationsBlocked) {
+        AlertDialog(
+            onDismissRequest = { notificationsBlocked = false },
+            title = { Text("Notifications are off") },
+            text = { Text("Allow notifications for Cycle to get reminders.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    notificationsBlocked = false
+                    context.startActivity(
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    )
+                }) { Text("Open settings") }
+            },
+            dismissButton = { TextButton(onClick = { notificationsBlocked = false }) { Text("Cancel") } },
         )
     }
 
@@ -361,6 +488,50 @@ private fun SettingsRow(
             }
         }
     }
+}
+
+@Composable
+private fun SwitchRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    subtitleIsValue: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { (onClick ?: { onCheckedChange(!checked) })() }
+            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (subtitleIsValue) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderTimeDialog(initial: ReminderSettings, onDismiss: () -> Unit, onConfirm: (Int, Int) -> Unit) {
+    val context = LocalContext.current
+    val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = DateFormat.is24HourFormat(context))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { TimePicker(state) },
+        confirmButton = { TextButton(onClick = { onConfirm(state.hour, state.minute) }) { Text("OK") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable

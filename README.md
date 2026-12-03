@@ -25,6 +25,7 @@ An Android app that keeps all data on the phone. There's no server, no account a
 - One-tap "Period started today" / "Still on period"
 - History: every cycle with period and cycle length, averages, most frequent symptoms
 - **Encrypted backup export / import** (see below)
+- Optional reminders (all off by default): upcoming period, fertile window, daily log, overdue backup, at a time you choose. The lock screen only shows "Reminder".
 - Themes: Auto / Light / Dark, an optional true-black (AMOLED) mode, and seven accent colours (pink, red, orange, yellow, green, blue, purple) tuned for both light and dark
 
 ## Backups

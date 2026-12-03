@@ -13,6 +13,10 @@ import app.privatecycle.data.BackupException
 import app.privatecycle.data.Codec
 import app.privatecycle.data.DayEntry
 import app.privatecycle.data.FlowLevel
+import app.privatecycle.data.ReminderSettings
+import app.privatecycle.data.Reminders
+import app.privatecycle.reminders.ReminderPrefs
+import app.privatecycle.reminders.ReminderScheduler
 import app.privatecycle.data.Store
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,10 +52,19 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
     )
         private set
 
+    var reminders by mutableStateOf(ReminderPrefs.load(prefs))
+        private set
+
     /** True when there is data but no backup in the last 30 days. */
     val backupOverdue: Boolean
         get() = entries.isNotEmpty() &&
-            (lastBackup?.let { ChronoUnit.DAYS.between(it, LocalDate.now()) >= 30 } ?: true)
+            (lastBackup?.let { ChronoUnit.DAYS.between(it, LocalDate.now()) >= Reminders.BACKUP_OVERDUE_DAYS } ?: true)
+
+    fun updateReminders(r: ReminderSettings) {
+        reminders = r
+        ReminderPrefs.save(prefs, r)
+        ReminderScheduler.schedule(getApplication())
+    }
 
     fun updateAppearance(a: Appearance) {
         appearance = a
@@ -69,6 +82,8 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
     private val pendingSave = MutableStateFlow<List<DayEntry>?>(null)
 
     init {
+        // Re-arm on every start: alarms are dropped if the app is force-stopped.
+        ReminderScheduler.schedule(app)
         viewModelScope.launch {
             try {
                 entries = withContext(Dispatchers.IO) { store.load() }.associateBy { it.date }

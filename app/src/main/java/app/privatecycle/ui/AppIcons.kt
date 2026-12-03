@@ -85,6 +85,17 @@ object AppIcons {
         stroke("M8.5 15.5h4")
     }
 
+    // Reminders.
+    val Clock = icon("Clock") {
+        stroke(circle(12f, 12f, 9f))
+        stroke("M12 7.5V12l3 2")
+    }
+    val Sprout = icon("Sprout") {
+        stroke("M12 20.5V12")
+        stroke("M12 12c0-4.1 2.6-6.6 7-6.6 0 4.3-2.6 6.6-7 6.6Z")
+        stroke("M12 14.6c0-3.4-2.1-5.4-6.5-5.4 0 3.5 2.1 5.4 6.5 5.4Z")
+    }
+
     // Settings rows.
     private const val TRAY = "M4.5 14v3.5a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3V14"
     val Export = icon("Export") {
