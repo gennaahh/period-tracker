@@ -172,6 +172,16 @@ private fun QuickActions(
     val loggedPeriodToday = todayEntry?.flow?.isPeriod == true
     val contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(
+            onClick = onLogToday,
+            modifier = Modifier.weight(1f),
+            contentPadding = contentPadding,
+        ) {
+            Icon(AppIcons.Pencil, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(if (todayEntry == null) "Log today" else "Edit today")
+        }
+        // Period button on the right, nearest the thumb.
         if (!loggedPeriodToday) {
             Button(
                 onClick = onPeriodStarted,
@@ -183,15 +193,6 @@ private fun QuickActions(
                 Spacer(Modifier.width(8.dp))
                 Text(if (p?.onPeriod == true) "Still on period" else "Period started")
             }
-        }
-        OutlinedButton(
-            onClick = onLogToday,
-            modifier = Modifier.weight(1f),
-            contentPadding = contentPadding,
-        ) {
-            Icon(AppIcons.Pencil, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(if (todayEntry == null) "Log today" else "Edit today")
         }
     }
 }
