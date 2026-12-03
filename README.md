@@ -17,6 +17,8 @@ To install:
 
 **Updates:** the app never goes online, so it can't update itself or tell you about new versions. To check, tap *Settings → About → Version* (it opens the [website](https://cycle-period-tracker.netlify.app)), then download and install the new APK over the old one. Your data stays. Export a backup first, just in case.
 
+Optional: [Obtainium](https://github.com/ImranR98/Obtainium) can check GitHub for new versions and notify you. Add `https://github.com/gennaahh/period-tracker` in Obtainium. Cycle itself stays offline, but Obtainium contacts GitHub regularly to check.
+
 <p>
   <img src="docs/screenshots/calendar-light.png" width="180" alt="Calendar, light">
   <img src="docs/screenshots/calendar-true-black.png" width="180" alt="Calendar, true black">
