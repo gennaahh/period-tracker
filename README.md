@@ -47,12 +47,20 @@ An Android app that keeps all data on the phone. There's no server, no account a
 
 **Signing and updates:** release builds use the signing key named in `keystore.properties`, plus the `.jks` file it points to. Both are **deliberately not in this repository**. Without them the build falls back to the debug key, and you can create your own key with `keytool`, as described in the Android docs. Android only installs an update over the existing app, keeping its data, if the update is signed with the **same key** as the installed version. Keep the key private and backed up. Uninstalling the app deletes its data, so export a backup first.
 
-## Releases (automatic)
-`.github/workflows/release.yml` builds a signed APK, checks it, and publishes a GitHub Release:
-1. Bump `versionCode` and `versionName` in `app/build.gradle.kts` and push to `main`.
-2. Either push the matching tag (`git tag v1.2 && git push origin v1.2`) or open **Actions → Release → Run workflow**.
+## Releasing a new version
+Releases are built and signed automatically by `.github/workflows/release.yml`.
 
-It needs four repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Before publishing, it checks that the APK is signed with the expected key and requests no network permissions.
+1. In `app/build.gradle.kts`, increase `versionCode` by 1 and update `versionName` (e.g. `1.1` → `1.2`).
+2. Commit and push to `main`.
+3. Open **Actions → Release → Run workflow** (works from a phone), or push the matching tag: `git tag v1.2 && git push origin v1.2`.
+4. When the run finishes, the APK is on the **Releases** page. On the phone: export a backup in the app, then download and install the new APK over the old one.
+
+The workflow needs four repository secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). It refuses to publish if:
+- the APK is signed with a different key, because it wouldn't install over the existing app;
+- it requests a network permission;
+- the tag doesn't match `versionName`.
+
+Detailed notes for AI coding assistants are in `CLAUDE.md`.
 
 Run the unit tests (cycle math + backup encryption): `./gradlew test`
 

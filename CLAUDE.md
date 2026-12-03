@@ -1,0 +1,58 @@
+# CLAUDE.md
+
+Cycle is a private, offline period tracker for Android (Kotlin + Jetpack Compose, single `app` module, package `app.privatecycle`). It's a personal app, sideloaded onto one Samsung phone. Read `README.md` for features and layout.
+
+## Privacy rules (never break these)
+- **Never add a network permission** (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`) or any library that needs one. The manifest strips them with `tools:node="remove"`, and the release workflow refuses to publish an APK that has one.
+- No analytics, crash reporting, ads, accounts or cloud sync. Before adding any dependency, check that it doesn't phone home.
+- Keep `allowBackup="false"` and `data_extraction_rules.xml`, which exclude everything. Keep `FLAG_SECURE` in `MainActivity`.
+- **Never commit** `keystore.properties`, `*.jks` or APKs (all in `.gitignore`). The repo is **public**.
+
+## Data compatibility
+The user has real data on the phone, so updates must keep reading it:
+- Local data: `files/cycle_data.json`, written by `Codec` in `data/Store.kt`. Only add fields, with defaults. Never rename or remove existing ones.
+- Backup files (`data/BackupCrypto.kt`): format `PCBK` v1 (PBKDF2-SHA256, AES-256-GCM). Old backups must always stay importable. If the format must change, bump the format byte and keep decrypting v1.
+- Settings in SharedPreferences `settings`: `theme_mode`, `pure_black`, `accent`, `last_backup`.
+
+## UI conventions (user preferences)
+- Minimal text. Put explanations behind a tap (an info dialog), not on screen.
+- The Calendar tab must fit on one screen without scrolling, including on 360×640 dp phones.
+- Bottom bar order: History · Calendar · Settings. The app opens on **Calendar**.
+- Themes: Auto/Light/Dark plus a true-black switch and accent colours (`ui/Theme.kt`). Period red (`CycleColors.period`) stays fixed whatever the accent.
+
+## Build and test
+```bash
+echo "sdk.dir=$ANDROID_HOME" > local.properties   # or /opt/android-sdk
+./gradlew testDebugUnitTest assembleRelease
+```
+- In a Claude cloud session the Android SDK isn't preinstalled. Installing it needs `dl.google.com` allowed and the user's OK to accept the Android SDK license. Then install `platforms;android-35` and `build-tools;35.0.0` with `cmdline-tools` into `/opt/android-sdk`.
+- If Maven Central returns HTTP 429, retry with `--max-workers=1`.
+- Without `keystore.properties`, release builds are signed with the debug key. **That APK won't install over the user's app.** Use the GitHub workflow for real releases.
+- To see the UI there's no emulator (no KVM). Render screens with Paparazzi in a **scratch copy** of the project (add plugin `app.cash.paparazzi` 1.3.5 and run `recordPaparazziDebug`). Don't commit Paparazzi to this repo.
+
+## Releasing a new version
+Releases are built and signed by `.github/workflows/release.yml` on GitHub. Claude sessions can't create GitHub releases directly (that API returns 403), and `gh` commands that use GraphQL (`gh release list/view/download`) are also blocked. Use `gh api` REST calls.
+
+1. **Bump the version** in `app/build.gradle.kts`: `versionCode` +1 (must always increase) and `versionName` (e.g. `1.1` → `1.2`). The tag is derived as `v<versionName>`.
+2. Run the tests and build locally if the SDK is available, then commit and push to `main`.
+3. **Trigger the release.** Ask the user first, since it publishes publicly:
+   ```bash
+   gh api -X POST repos/gennaahh/period-tracker/actions/workflows/release.yml/dispatches -f ref=main
+   ```
+   (Or the user taps Actions → Release → Run workflow, or pushes tag `v<versionName>`.)
+4. **Watch the run** until it completes and check every step succeeded:
+   ```bash
+   gh api "repos/gennaahh/period-tracker/actions/workflows/release.yml/runs?per_page=1" \
+     --jq '.workflow_runs[0] | "\(.id) \(.status) \(.conclusion)"'
+   gh api repos/gennaahh/period-tracker/actions/runs/<id>/jobs --jq '.jobs[0].steps[] | "\(.conclusion)\t\(.name)"'
+   ```
+   On failure, read the logs: `gh api repos/gennaahh/period-tracker/actions/jobs/<job_id>/logs`.
+5. **Verify the published APK.** Download the asset with `gh api -H "Accept: application/octet-stream" repos/gennaahh/period-tracker/releases/assets/<asset_id>`, then check:
+   - the signing cert SHA-256 is `498b4b4646a5ff728167c2e582ceb5f2e7a368bf726df2e0fe79dabbfa7105d2`;
+   - it has no network permissions;
+   - the version is right.
+6. Give the user the release link. Remind them to export a backup in the app before installing.
+
+### Signing key
+- Repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`cycle`), `KEY_PASSWORD`. These are repository secrets, not environment secrets. The user holds the original `cycle-release.jks`.
+- The workflow pins `EXPECTED_CERT_SHA256` and refuses any other key. **Never generate a new key or change that value without explaining to the user first.** A different key means the update can't install over the existing app: the user would have to export a backup, uninstall (which deletes the data) and re-import.
