@@ -236,7 +236,9 @@ private fun MonthPager(
     // Fixed header heights let the grid size itself up front, so the whole calendar
     // (header, grid, legend) can be centred in whatever height is left.
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // Never negative: in a very short window (split screen, pop-up view) a negative size would crash.
         val cell = minOf(maxWidth / 7, (maxHeight - MONTH_HEADER_HEIGHT - WEEKDAYS_HEIGHT - LEGEND_HEIGHT) / 6, 64.dp)
+            .coerceAtLeast(0.dp)
         Column {
             Row(Modifier.fillMaxWidth().height(MONTH_HEADER_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -302,7 +304,7 @@ private fun MonthGrid(
                         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                             if (day in 1..length) {
                                 val date = month.atDay(day)
-                                DayCell(date, entries[date], marks, today, cell - 6.dp, dark) { onDayClick(date) }
+                                DayCell(date, entries[date], marks, today, (cell - 6.dp).coerceAtLeast(0.dp), dark) { onDayClick(date) }
                             }
                         }
                     }
