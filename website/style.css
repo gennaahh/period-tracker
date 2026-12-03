@@ -124,6 +124,9 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; back
   section { padding: 44px 0; }
 }
 
+.obtainium { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.obtainium img { display: block; height: 56px; width: auto; margin-left: -6px; }
+
 /* Privacy page */
 .doc { max-width: 720px; padding-top: 48px; padding-bottom: 64px; }
 .doc h1 { font-size: clamp(2rem, 5vw, 2.6rem); line-height: 1.1; margin: 0 0 8px; letter-spacing: -.02em; }
