@@ -1,0 +1,156 @@
+package app.privatecycle.ui
+
+import android.app.Application
+import android.content.Context
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import app.privatecycle.data.BackupCrypto
+import app.privatecycle.data.BackupException
+import app.privatecycle.data.Codec
+import app.privatecycle.data.DayEntry
+import app.privatecycle.data.FlowLevel
+import app.privatecycle.data.Store
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+class CycleViewModel(app: Application) : AndroidViewModel(app) {
+    private val store = Store(app)
+    private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    var entries by mutableStateOf<Map<LocalDate, DayEntry>>(emptyMap())
+        private set
+    var loaded by mutableStateOf(false)
+        private set
+    var loadError by mutableStateOf<String?>(null)
+        private set
+    var saveError by mutableStateOf<String?>(null)
+        private set
+    var lastBackup by mutableStateOf(
+        prefs.getString(KEY_LAST_BACKUP, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    )
+        private set
+
+    var appearance by mutableStateOf(
+        Appearance(
+            mode = enumPref(KEY_THEME, ThemeMode.SYSTEM),
+            pureBlack = prefs.getBoolean(KEY_PURE_BLACK, false),
+            accent = enumPref(KEY_ACCENT, Accent.ROSE).takeIf { it in Accent.available } ?: Accent.ROSE,
+        )
+    )
+        private set
+
+    /** True when there is data but no backup in the last 30 days. */
+    val backupOverdue: Boolean
+        get() = entries.isNotEmpty() &&
+            (lastBackup?.let { ChronoUnit.DAYS.between(it, LocalDate.now()) >= 30 } ?: true)
+
+    fun updateAppearance(a: Appearance) {
+        appearance = a
+        prefs.edit()
+            .putString(KEY_THEME, a.mode.name)
+            .putBoolean(KEY_PURE_BLACK, a.pureBlack)
+            .putString(KEY_ACCENT, a.accent.name)
+            .apply()
+    }
+
+    private inline fun <reified T : Enum<T>> enumPref(key: String, default: T): T =
+        prefs.getString(key, null)?.let { name -> enumValues<T>().firstOrNull { it.name == name } } ?: default
+
+    /** Latest snapshot to write; StateFlow conflates, so the newest state always wins. */
+    private val pendingSave = MutableStateFlow<List<DayEntry>?>(null)
+
+    init {
+        viewModelScope.launch {
+            try {
+                entries = withContext(Dispatchers.IO) { store.load() }.associateBy { it.date }
+                loaded = true
+            } catch (e: Exception) {
+                // Never continue (and overwrite) if the data file can't be read.
+                loadError = e.message ?: e.javaClass.simpleName
+            }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            pendingSave.filterNotNull().collect { snapshot ->
+                saveError = try {
+                    store.save(snapshot); null
+                } catch (e: Exception) {
+                    e.message ?: "Could not save"
+                }
+            }
+        }
+    }
+
+    fun upsert(entry: DayEntry) {
+        entries = if (entry.isEmpty) entries - entry.date else entries + (entry.date to entry)
+        persist()
+    }
+
+    fun markPeriodDay(date: LocalDate) {
+        val existing = entries[date] ?: DayEntry(date)
+        if (!existing.flow.isPeriod) upsert(existing.copy(flow = FlowLevel.MEDIUM))
+    }
+
+    fun replaceAll(list: List<DayEntry>) {
+        entries = list.filterNot { it.isEmpty }.associateBy { it.date }
+        persist()
+    }
+
+    fun deleteAll() = replaceAll(emptyList())
+
+    private fun persist() {
+        if (!loaded) return
+        pendingSave.value = entries.values.toList()
+    }
+
+    /** Encrypts all data with [passphrase] and writes it to [uri]. Returns number of days saved. */
+    suspend fun exportBackup(uri: Uri, passphrase: String): Result<Int> = runCatching {
+        val snapshot = entries.values.toList()
+        val blob = withContext(Dispatchers.Default) {
+            BackupCrypto.encrypt(Codec.encode(snapshot).toByteArray(Charsets.UTF_8), passphrase.toCharArray())
+        }
+        withContext(Dispatchers.IO) {
+            val out = getApplication<Application>().contentResolver.openOutputStream(uri, "w")
+                ?: throw BackupException("Couldn't open the file for writing.")
+            out.use { it.write(blob) }
+        }
+        val today = LocalDate.now()
+        prefs.edit().putString(KEY_LAST_BACKUP, today.toString()).apply()
+        lastBackup = today
+        snapshot.size
+    }
+
+    /** Reads and decrypts a backup. Does not change anything until [replaceAll] is called. */
+    suspend fun readBackup(uri: Uri, passphrase: String): Result<List<DayEntry>> = runCatching {
+        val bytes = withContext(Dispatchers.IO) {
+            val input = getApplication<Application>().contentResolver.openInputStream(uri)
+                ?: throw BackupException("Couldn't open the file.")
+            input.use { it.readBytes() }
+        }
+        if (bytes.size > MAX_BACKUP_BYTES) throw BackupException("This file isn't a Cycle backup.")
+        withContext(Dispatchers.Default) {
+            val plain = BackupCrypto.decrypt(bytes, passphrase.toCharArray())
+            try {
+                Codec.decode(plain.toString(Charsets.UTF_8))
+            } catch (e: Exception) {
+                throw BackupException("The backup was unlocked but its contents couldn't be read.")
+            }
+        }
+    }
+
+    private companion object {
+        const val KEY_LAST_BACKUP = "last_backup"
+        const val KEY_THEME = "theme_mode"
+        const val KEY_PURE_BLACK = "pure_black"
+        const val KEY_ACCENT = "accent"
+        const val MAX_BACKUP_BYTES = 50 * 1024 * 1024
+    }
+}

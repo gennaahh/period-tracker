@@ -1,0 +1,15 @@
+local.properties
+.gradle/
+.kotlin/
+build/
+app/build/
+.idea/
+*.iml
+.DS_Store
+*.apk
+*.aab
+
+# Release signing key: NEVER commit. Keep a private copy; it is needed to ship updates.
+keystore.properties
+*.jks
+*.keystore

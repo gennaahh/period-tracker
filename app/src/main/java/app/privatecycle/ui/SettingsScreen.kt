@@ -1,0 +1,433 @@
+package app.privatecycle.ui
+
+import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import app.privatecycle.data.DayEntry
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+@Composable
+fun SettingsScreen(vm: CycleViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // The file is picked first, then the passphrase is asked for. Passphrases are never stored.
+    var exportUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var importUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var pendingImport by remember { mutableStateOf<List<DayEntry>?>(null) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    val createDoc = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { exportUri = it }
+    val openDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { importUri = it }
+
+    fun discard(uri: Uri) {
+        runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        ScreenTitle("Settings")
+
+        Section("Appearance") {
+            AppearanceSettings(vm.appearance, vm::updateAppearance)
+        }
+
+        Section("Data") {
+            val last = vm.lastBackup
+            val lastText = when {
+                last == null -> "Never backed up"
+                last == LocalDate.now() -> "Last backup today"
+                else -> "Last backup ${days(ChronoUnit.DAYS.between(last, LocalDate.now()).toInt())} ago"
+            }
+            SettingsRow(
+                icon = Icons.Outlined.Share,
+                title = "Export backup",
+                subtitle = lastText,
+                subtitleColor = if (vm.backupOverdue) MaterialTheme.colorScheme.error else null,
+                enabled = busy == null,
+            ) { createDoc.launch("cycle-backup-${LocalDate.now()}.pcbak") }
+            RowDivider()
+            SettingsRow(Icons.Outlined.Refresh, "Import backup", "Restore from a backup file", enabled = busy == null) {
+                openDoc.launch(arrayOf("*/*"))
+            }
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Outlined.Delete,
+                title = "Delete all data",
+                tint = MaterialTheme.colorScheme.error,
+            ) { confirmDelete = true }
+        }
+
+        Section("About") {
+            SettingsRow(Icons.Outlined.Lock, "Private by design", "Offline · no accounts · no cloud") {
+                info = "Private by design" to
+                    "• Data is stored only on this phone, where other apps can't read it.\n" +
+                    "• The app has no internet permission, so Android blocks it from sending anything.\n" +
+                    "• Google and Samsung cloud backups are off for this app.\n" +
+                    "• Backups are encrypted with your passphrase (AES-256). Without it, nobody can open them, including you.\n" +
+                    "• Screenshots are blocked and the app is hidden in recent apps."
+            }
+            RowDivider()
+            SettingsRow(Icons.Outlined.Info, "About predictions", "Estimates, not contraception") {
+                info = "About predictions" to
+                    "Next period = last start + your average cycle (last 6 cycles; 28 days until one is logged).\n\n" +
+                    "Ovulation is estimated 14 days before the next period; the fertile window is the 5 days before it plus the day after.\n\n" +
+                    "These are estimates only. Don't rely on them for contraception."
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ dialogs
+
+    exportUri?.let { uri ->
+        PassphraseDialog(
+            title = "Protect your backup",
+            body = "You'll need this passphrase to restore.",
+            confirm = true,
+            confirmLabel = "Encrypt & save",
+            onDismiss = { discard(uri); exportUri = null },
+            onConfirm = { pass ->
+                exportUri = null
+                busy = "Encrypting…"
+                scope.launch {
+                    val result = vm.exportBackup(uri, pass)
+                    busy = null
+                    message = result.fold(
+                        onSuccess = { "Backup saved." },
+                        onFailure = { discard(uri); "Backup failed: ${it.message}" },
+                    )
+                }
+            },
+        )
+    }
+
+    importUri?.let { uri ->
+        PassphraseDialog(
+            title = "Unlock backup",
+            body = "Enter the backup's passphrase.",
+            confirm = false,
+            confirmLabel = "Unlock",
+            onDismiss = { importUri = null },
+            onConfirm = { pass ->
+                importUri = null
+                busy = "Decrypting…"
+                scope.launch {
+                    vm.readBackup(uri, pass)
+                        .onSuccess { pendingImport = it }
+                        .onFailure { message = it.message ?: "Import failed." }
+                    busy = null
+                }
+            },
+        )
+    }
+
+    pendingImport?.let { list ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text("Restore backup?") },
+            text = { Text("Replaces the ${days(vm.entries.size)} in the app with ${days(list.size)} from the backup.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.replaceAll(list)
+                    pendingImport = null
+                    message = "Backup restored."
+                }) { Text("Restore") }
+            },
+            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("Cancel") } },
+        )
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete everything?") },
+            text = { Text("All logged days will be erased from this phone. Exported backups are not affected.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.deleteAll()
+                    confirmDelete = false
+                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        )
+    }
+
+    info?.let { (title, body) ->
+        AlertDialog(
+            onDismissRequest = { info = null },
+            title = { Text(title) },
+            text = { Text(body) },
+            confirmButton = { TextButton(onClick = { info = null }) { Text("OK") } },
+        )
+    }
+
+    busy?.let { text ->
+        Dialog(
+            onDismissRequest = {},
+            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        ) {
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator()
+                    Spacer(Modifier.width(16.dp))
+                    Text(text)
+                }
+            }
+        }
+    }
+
+    message?.let { text ->
+        AlertDialog(
+            onDismissRequest = { message = null },
+            text = { Text(text) },
+            confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } },
+        )
+    }
+}
+
+// ---------------------------------------------------------------- appearance
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppearanceSettings(a: Appearance, onChange: (Appearance) -> Unit) {
+    Column(Modifier.padding(16.dp)) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            ThemeMode.entries.forEachIndexed { i, mode ->
+                SegmentedButton(
+                    selected = a.mode == mode,
+                    onClick = { onChange(a.copy(mode = mode)) },
+                    shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size),
+                ) { Text(mode.label) }
+            }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+                .clip(MaterialTheme.shapes.small)
+                .clickable(enabled = a.mode != ThemeMode.LIGHT) { onChange(a.copy(pureBlack = !a.pureBlack)) }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("True black", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    if (a.mode == ThemeMode.LIGHT) "Used in dark mode" else "Pure black dark mode for AMOLED",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = a.pureBlack,
+                onCheckedChange = { onChange(a.copy(pureBlack = it)) },
+                enabled = a.mode != ThemeMode.LIGHT,
+            )
+        }
+        Text(
+            "Accent",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 16.dp, bottom = 10.dp),
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Accent.available.forEach { accent ->
+                AccentSwatch(accent, selected = a.accent == accent) { onChange(a.copy(accent = accent)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccentSwatch(accent: Accent, selected: Boolean, onClick: () -> Unit) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val fill = accent.palette?.let { Brush.linearGradient(listOf(if (dark) it.dark else it.light, if (dark) it.dark else it.light)) }
+        ?: Brush.sweepGradient(listOf(Color(0xFFE57373), Color(0xFFFFD54F), Color(0xFF81C784), Color(0xFF64B5F6), Color(0xFFBA68C8), Color(0xFFE57373)))
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(fill)
+            .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = accent.label,
+                tint = if (accent.palette == null) Color.White else if (dark) accent.palette.onDark else accent.palette.onLight,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------- building blocks
+
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 8.dp),
+    )
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+    ) {
+        Column { content() }
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String? = null,
+    tint: Color? = null,
+    subtitleColor: Color? = null,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint ?: MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = tint ?: MaterialTheme.colorScheme.onSurface)
+            subtitle?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = subtitleColor ?: MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowDivider() {
+    HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+}
+
+@Composable
+private fun PassphraseDialog(
+    title: String,
+    body: String,
+    confirm: Boolean,
+    confirmLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var pass by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
+    val error = when {
+        confirm && pass.isNotEmpty() && pass.length < 8 -> "At least 8 characters"
+        confirm && repeat.isNotEmpty() && repeat != pass -> "Passphrases don't match"
+        else -> null
+    }
+    val valid = if (confirm) pass.length >= 8 && pass == repeat else pass.isNotEmpty()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(body)
+                OutlinedTextField(
+                    value = pass,
+                    onValueChange = { pass = it },
+                    label = { Text("Passphrase") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (confirm) {
+                    OutlinedTextField(
+                        value = repeat,
+                        onValueChange = { repeat = it },
+                        label = { Text("Repeat") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(pass) }, enabled = valid) { Text(confirmLabel) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
