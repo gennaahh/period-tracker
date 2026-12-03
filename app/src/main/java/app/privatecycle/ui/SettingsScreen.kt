@@ -32,6 +32,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -215,6 +216,8 @@ fun SettingsScreen(vm: CycleViewModel) {
                     "These are estimates only. Don't rely on them for contraception."
             }
         }
+
+        Footer()
     }
 
     // ------------------------------------------------------------ dialogs
@@ -401,6 +404,39 @@ fun SettingsScreen(vm: CycleViewModel) {
             text = { Text(text) },
             confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } },
         )
+    }
+}
+
+// ---------------------------------------------------------------- footer
+
+private const val REPO_URL = "https://github.com/gennaahh/period-tracker"
+
+/** GitHub link, share link and "Made with ♥". Links open in the browser; the app itself stays offline. */
+@Composable
+private fun Footer() {
+    val context = LocalContext.current
+    Column(
+        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconButton(onClick = {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) }
+            }) {
+                Icon(AppIcons.GitHub, contentDescription = "Open on GitHub", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, REPO_URL)
+                runCatching { context.startActivity(Intent.createChooser(send, null)) }
+            }) {
+                Icon(AppIcons.Share, contentDescription = "Share link", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Made with", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(4.dp))
+            Icon(AppIcons.Heart, contentDescription = "love", tint = CycleColors.period, modifier = Modifier.size(14.dp))
+        }
     }
 }
 
