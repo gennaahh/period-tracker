@@ -4,14 +4,14 @@ An Android app that keeps all data on the phone. There's no server, no account a
 
 ## Download
 
-**[⬇ Download the latest version (APK)](https://github.com/gennaahh/period-tracker/releases/latest)**
+**[⬇ Download from the website](https://cycle-period-tracker.netlify.app)**: open it on your Android phone and tap *Download APK* to get the latest version directly.
 
-Website: https://cycle-period-tracker.netlify.app
+Or get it from GitHub: [latest release](https://github.com/gennaahh/period-tracker/releases/latest).
 
 Cycle is **Android only** (Android 8.0 or newer). There's no iPhone version, and it isn't on the Play Store.
 
 To install:
-1. On your Android phone, open the link above and download `Cycle-<version>.apk` under *Assets*.
+1. On your Android phone, tap *Download APK* on the [website](https://cycle-period-tracker.netlify.app), or download `Cycle-<version>.apk` under *Assets* on the [latest release](https://github.com/gennaahh/period-tracker/releases/latest).
 2. Open the downloaded file. When Android asks, allow your browser or file manager to "Install unknown apps". You can turn that off again afterwards.
 3. On Samsung phones, *Auto Blocker* (Settings → Security and privacy) blocks installs from outside the store. Turn it off while installing if it's on.
 
