@@ -16,7 +16,7 @@ An Android app that keeps all data on the phone. There's no server, no account a
 | Can't send data anywhere | `INTERNET` permission is **not** requested and is actively stripped from any library (`AndroidManifest.xml`, `tools:node="remove"`). Android blocks all network access for apps without it. Verify on the phone: *Settings → Apps → Cycle → Permissions* shows none. |
 | Not copied to Google/Samsung cloud | `allowBackup="false"` + `data_extraction_rules.xml` excluding everything |
 | Other apps can't read it | Stored in the app's private internal storage (`files/cycle_data.json`), protected by Android's file-based encryption |
-| Not visible in screenshots/recents | `FLAG_SECURE` on the window |
+| Not visible in screenshots/recents | `FLAG_SECURE` on the window (on by default; can be turned off in Settings → Privacy after a warning). Hidden in recent apps either way on Android 13+ (`setRecentsScreenshotEnabled(false)`) |
 | No trackers | Only AndroidX/Compose libraries, no analytics/crash/ads SDKs |
 
 ## Features
@@ -68,7 +68,7 @@ Run the unit tests (cycle math + backup encryption): `./gradlew test`
 ## Project layout
 ```
 app/src/main/java/app/privatecycle/
-  MainActivity.kt          FLAG_SECURE + Compose entry
+  MainActivity.kt          FLAG_SECURE / recents hiding + Compose entry
   data/Models.kt           DayEntry, flow levels, symptom/mood lists
   data/Store.kt            JSON codec + atomic local file storage
   data/BackupCrypto.kt     passphrase encryption for backups

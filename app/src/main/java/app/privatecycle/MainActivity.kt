@@ -1,6 +1,7 @@
 package app.privatecycle
 
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -18,12 +19,21 @@ import app.privatecycle.ui.ThemeMode
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Hide content in the recent-apps switcher and block screenshots/screen recording.
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        // Always hide the app's content in the recent-apps switcher (Android 13+).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
+        // Block screenshots, screen recording and screen sharing from the first frame. The
+        // "Block screenshots" setting may turn this off below; it is on by default.
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         setContent {
             val vm: CycleViewModel = viewModel()
             val appearance = vm.appearance
+            val blockScreenshots = vm.blockScreenshots
+            DisposableEffect(blockScreenshots) {
+                if (blockScreenshots) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                onDispose {}
+            }
             val dark = when (appearance.mode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false

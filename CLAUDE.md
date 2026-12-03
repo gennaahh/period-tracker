@@ -6,14 +6,14 @@ Cycle is a private, offline period tracker for Android (Kotlin + Jetpack Compose
 - **Never add a network permission** (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`) or any library that needs one. The manifest strips them with `tools:node="remove"`, and the release workflow refuses to publish an APK that has one.
 - The only permissions are `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` (reminders, `reminders/ReminderScheduler.kt`). Don't use WorkManager: it adds `ACCESS_NETWORK_STATE`. Reminders use one inexact `AlarmManager` alarm a day, and notifications stay `VISIBILITY_PRIVATE` with a generic public version.
 - No analytics, crash reporting, ads, accounts or cloud sync. Before adding any dependency, check that it doesn't phone home.
-- Keep `allowBackup="false"` and `data_extraction_rules.xml`, which exclude everything. Keep `FLAG_SECURE` in `MainActivity`.
+- Keep `allowBackup="false"` and `data_extraction_rules.xml`, which exclude everything. `FLAG_SECURE` in `MainActivity` stays on by default (setting `block_screenshots`, Settings → Privacy); turning it off must keep the confirmation dialog. Always keep `setRecentsScreenshotEnabled(false)`.
 - **Never commit** `keystore.properties`, `*.jks` or APKs (all in `.gitignore`). The repo is **public**.
 
 ## Data compatibility
 The user has real data on the phone, so updates must keep reading it:
 - Local data: `files/cycle_data.json`, written by `Codec` in `data/Store.kt`. Only add fields, with defaults. Never rename or remove existing ones.
 - Backup files (`data/BackupCrypto.kt`): format `PCBK` v1 (PBKDF2-SHA256, AES-256-GCM). Old backups must always stay importable. If the format must change, bump the format byte and keep decrypting v1.
-- Settings in SharedPreferences `settings`: `theme_mode`, `pure_black`, `accent`, `last_backup`, and reminders: `reminder_period`, `reminder_period_days`, `reminder_fertile`, `reminder_daily_log`, `reminder_backup`, `reminder_hour`, `reminder_minute`, `reminder_last_run`, `reminder_last_backup`. Old `accent` names (ROSE, CORAL, …) are mapped by `Accent.fromPref`.
+- Settings in SharedPreferences `settings`: `theme_mode`, `pure_black`, `accent`, `last_backup`, `block_screenshots` (default true), and reminders: `reminder_period`, `reminder_period_days`, `reminder_fertile`, `reminder_daily_log`, `reminder_backup`, `reminder_hour`, `reminder_minute`, `reminder_last_run`, `reminder_last_backup`. Old `accent` names (ROSE, CORAL, …) are mapped by `Accent.fromPref`.
 
 ## UI conventions (user preferences)
 - Minimal text. Put explanations behind a tap (an info dialog), not on screen.

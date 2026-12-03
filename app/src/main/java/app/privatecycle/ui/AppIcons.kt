@@ -119,6 +119,11 @@ object AppIcons {
         stroke("M12 3l7 2.75v5.5c0 4.4-2.9 8.1-7 9.5-4.1-1.4-7-5.1-7-9.5v-5.5Z")
         stroke("M9 12.2l2.1 2.1 3.9-4.1")
     }
+    val EyeOff = icon("EyeOff") {
+        stroke("M2.75 12S6.1 5.5 12 5.5 21.25 12 21.25 12 17.9 18.5 12 18.5 2.75 12 2.75 12Z")
+        stroke(circle(12f, 12f, 3f))
+        stroke("M4.5 4.5l15 15")
+    }
     val Info = icon("Info") {
         stroke(circle(12f, 12f, 9f))
         stroke("M12 11v5.5")

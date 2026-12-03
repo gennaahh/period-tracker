@@ -66,6 +66,15 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         ReminderScheduler.schedule(getApplication())
     }
 
+    /** Blocks screenshots, screen recording and screen sharing (FLAG_SECURE). On unless the user turns it off. */
+    var blockScreenshots by mutableStateOf(prefs.getBoolean(KEY_BLOCK_SCREENSHOTS, true))
+        private set
+
+    fun updateBlockScreenshots(block: Boolean) {
+        blockScreenshots = block
+        prefs.edit().putBoolean(KEY_BLOCK_SCREENSHOTS, block).apply()
+    }
+
     fun updateAppearance(a: Appearance) {
         appearance = a
         prefs.edit()
@@ -166,6 +175,7 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         const val KEY_THEME = "theme_mode"
         const val KEY_PURE_BLACK = "pure_black"
         const val KEY_ACCENT = "accent"
+        const val KEY_BLOCK_SCREENSHOTS = "block_screenshots"
         const val MAX_BACKUP_BYTES = 50 * 1024 * 1024
     }
 }

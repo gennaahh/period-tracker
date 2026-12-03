@@ -88,6 +88,7 @@ fun SettingsScreen(vm: CycleViewModel) {
     var pickPeriodDays by remember { mutableStateOf(false) }
     var pickTime by remember { mutableStateOf(false) }
     var notificationsBlocked by remember { mutableStateOf(false) }
+    var confirmAllowScreenshots by remember { mutableStateOf(false) }
 
     // Turning a reminder on asks for the notification permission first (Android 13+).
     var pendingReminders by remember { mutableStateOf<ReminderSettings?>(null) }
@@ -160,6 +161,15 @@ fun SettingsScreen(vm: CycleViewModel) {
             }
         }
 
+        Section("Privacy") {
+            SwitchRow(
+                icon = AppIcons.EyeOff,
+                title = "Block screenshots",
+                subtitle = if (vm.blockScreenshots) "And screen recording & sharing" else "Screenshots allowed",
+                checked = vm.blockScreenshots,
+            ) { block -> if (block) vm.updateBlockScreenshots(true) else confirmAllowScreenshots = true }
+        }
+
         Section("Data") {
             val last = vm.lastBackup
             val lastText = when {
@@ -193,7 +203,8 @@ fun SettingsScreen(vm: CycleViewModel) {
                     "• The app has no internet permission, so Android blocks it from sending anything.\n" +
                     "• Google and Samsung cloud backups are off for this app.\n" +
                     "• Backups are encrypted with your passphrase (AES-256). Without it, nobody can open them, including you.\n" +
-                    "• Screenshots are blocked and the app is hidden in recent apps.\n" +
+                    (if (vm.blockScreenshots) "• Screenshots are blocked and the app is hidden in recent apps.\n"
+                    else "• The app is hidden in recent apps. Screenshots are allowed (Settings → Privacy).\n") +
                     "• Reminders only say \"Reminder\" on the lock screen."
             }
             RowDivider()
@@ -278,6 +289,29 @@ fun SettingsScreen(vm: CycleViewModel) {
                 }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (confirmAllowScreenshots) {
+        AlertDialog(
+            onDismissRequest = { confirmAllowScreenshots = false },
+            title = { Text("Allow screenshots?") },
+            text = {
+                Text(
+                    "Blocking is safer. With it off:\n\n" +
+                        "• Screenshots go to your Gallery, which often syncs them to Google Photos or Samsung Cloud automatically.\n" +
+                        "• Screen recording, screen sharing and casting can show your data.\n" +
+                        "• Assistants such as Circle to Search or Gemini can read what's on screen.\n\n" +
+                        "Delete screenshots you no longer need, and turn blocking back on when you're done."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.updateBlockScreenshots(false)
+                    confirmAllowScreenshots = false
+                }) { Text("I understand, allow") }
+            },
+            dismissButton = { TextButton(onClick = { confirmAllowScreenshots = false }) { Text("Keep blocked") } },
         )
     }
 
