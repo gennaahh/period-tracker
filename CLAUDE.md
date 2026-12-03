@@ -52,7 +52,7 @@ Releases are built and signed by `.github/workflows/release.yml` on GitHub. Clau
    - the signing cert SHA-256 is `498b4b4646a5ff728167c2e582ceb5f2e7a368bf726df2e0fe79dabbfa7105d2`;
    - it has no network permissions;
    - the version is right.
-6. Give the user the release link. Remind them to export a backup in the app before installing.
+6. Give the user the release link. Installing over the old app keeps the data, so a backup isn't required; at most suggest backing up regularly.
 
 ### Signing key
 - Repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`cycle`), `KEY_PASSWORD`. These are repository secrets, not environment secrets. The user holds the original `cycle-release.jks`.

@@ -81,7 +81,7 @@ Releases are built and signed automatically by `.github/workflows/release.yml`.
 1. In `app/build.gradle.kts`, increase `versionCode` by 1 and update `versionName` (e.g. `1.1` → `1.2`).
 2. Commit and push to `main`.
 3. Open **Actions → Release → Run workflow** (works from a phone), or push the matching tag: `git tag v1.2 && git push origin v1.2`.
-4. When the run finishes, the APK is on the **Releases** page. On the phone: export a backup in the app, then download and install the new APK over the old one.
+4. When the run finishes, the APK is on the **Releases** page. On the phone, download and install the new APK over the old one. Your data stays.
 
 The workflow needs four repository secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). It refuses to publish if:
 - the APK is signed with a different key, because it wouldn't install over the existing app;
