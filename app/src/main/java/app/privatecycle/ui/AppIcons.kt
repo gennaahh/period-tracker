@@ -90,6 +90,10 @@ object AppIcons {
         stroke(circle(12f, 12f, 9f))
         stroke("M12 7.5V12l3 2")
     }
+    val Bell = icon("Bell") {
+        stroke("M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15Z")
+        stroke("M10 20.5a2.1 2.1 0 0 0 4 0")
+    }
     val Sprout = icon("Sprout") {
         stroke("M12 20.5V12")
         stroke("M12 12c0-4.1 2.6-6.6 7-6.6 0 4.3-2.6 6.6-7 6.6Z")

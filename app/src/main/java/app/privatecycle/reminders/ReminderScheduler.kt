@@ -71,8 +71,9 @@ object ReminderPrefs {
 }
 
 /**
- * One inexact alarm a day at the chosen time. When it fires, [ReminderReceiver] works out what's due
- * and arms the next one. Inexact alarms need no special permission; a few minutes' delay is fine here.
+ * One exact alarm a day at the chosen time. When it fires, [ReminderReceiver] works out what's due
+ * and arms the next one. Exact (USE_EXACT_ALARM) because Samsung and Doze can hold back inexact alarms
+ * of a battery-optimized app for hours or skip them entirely; an exact one fires even while idle.
  */
 object ReminderScheduler {
     const val ACTION_CHECK = "app.privatecycle.action.REMINDER_CHECK"
@@ -91,7 +92,23 @@ object ReminderScheduler {
         }
         val at = Reminders.nextCheck(settings, LocalDateTime.now())
             .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        }
+    }
+
+    /** If today's check time has passed but the check didn't run (alarm held back), run it now. */
+    fun catchUp(context: Context) {
+        val settings = ReminderPrefs.load(ReminderPrefs.prefs(context))
+        if (!settings.anyOn || LocalDateTime.now().toLocalTime() < settings.time) return
+        thread {
+            try {
+                ReminderReceiver.check(context.applicationContext)
+            } catch (_: Exception) {
+            }
+        }
     }
 }
 
@@ -115,23 +132,27 @@ class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun check(context: Context) {
-        val prefs = ReminderPrefs.prefs(context)
-        val today = LocalDate.now()
-        // Once a day at most, even if the time is changed after today's check already ran.
-        if (ReminderPrefs.date(prefs, ReminderPrefs.LAST_RUN) == today) return
-        val due = Reminders.due(
-            ReminderPrefs.load(prefs),
-            Store(context).load(),
-            today,
-            ReminderPrefs.date(prefs, ReminderPrefs.LAST_BACKUP),
-            ReminderPrefs.date(prefs, ReminderPrefs.LAST_BACKUP_REMINDER),
-            BaselinePrefs.load(prefs),
-        )
-        val edit = prefs.edit().putString(ReminderPrefs.LAST_RUN, today.toString())
-        if (due.any { it.kind == ReminderKind.BACKUP }) edit.putString(ReminderPrefs.LAST_BACKUP_REMINDER, today.toString())
-        edit.apply()
-        due.forEach { Notifier.post(context, it) }
+    companion object {
+        /** Synchronized: the alarm and the catch-up on app start could otherwise both run it. */
+        @Synchronized
+        fun check(context: Context) {
+            val prefs = ReminderPrefs.prefs(context)
+            val today = LocalDate.now()
+            // Once a day at most, even if the time is changed after today's check already ran.
+            if (ReminderPrefs.date(prefs, ReminderPrefs.LAST_RUN) == today) return
+            val due = Reminders.due(
+                ReminderPrefs.load(prefs),
+                Store(context).load(),
+                today,
+                ReminderPrefs.date(prefs, ReminderPrefs.LAST_BACKUP),
+                ReminderPrefs.date(prefs, ReminderPrefs.LAST_BACKUP_REMINDER),
+                BaselinePrefs.load(prefs),
+            )
+            val edit = prefs.edit().putString(ReminderPrefs.LAST_RUN, today.toString())
+            if (due.any { it.kind == ReminderKind.BACKUP }) edit.putString(ReminderPrefs.LAST_BACKUP_REMINDER, today.toString())
+            edit.apply()
+            due.forEach { Notifier.post(context, it) }
+        }
     }
 }
 
@@ -149,6 +170,13 @@ object Notifier {
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         }
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
+    }
+
+    /** Shown from Settings so it's easy to see that notifications get through. */
+    fun postTest(context: Context): Boolean {
+        if (!canPost(context)) return false
+        post(context, Reminder(ReminderKind.DAILY_LOG, "Test", "Reminders are working"))
+        return true
     }
 
     fun post(context: Context, r: Reminder) {

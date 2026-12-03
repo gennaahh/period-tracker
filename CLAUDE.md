@@ -4,7 +4,7 @@ Cycle is a private, offline period tracker for Android (Kotlin + Jetpack Compose
 
 ## Privacy rules (never break these)
 - **Never add a network permission** (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`) or any library that needs one. The manifest strips them with `tools:node="remove"`, and the release workflow refuses to publish an APK that has one.
-- The only permissions are `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` (reminders, `reminders/ReminderScheduler.kt`). Don't use WorkManager: it adds `ACCESS_NETWORK_STATE`. Reminders use one inexact `AlarmManager` alarm a day, and notifications stay `VISIBILITY_PRIVATE` with a generic public version.
+- The only permissions are `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and `USE_EXACT_ALARM` (plus `SCHEDULE_EXACT_ALARM` with `maxSdkVersion="32"`), all for reminders (`reminders/ReminderScheduler.kt`). Don't use WorkManager: it adds `ACCESS_NETWORK_STATE`. Reminders use one exact `AlarmManager` alarm a day (`setExactAndAllowWhileIdle`; inexact alarms were held back by Samsung battery management, and the user doesn't want to require "Unrestricted" battery), plus a catch-up check when the app opens. Notifications stay `VISIBILITY_PRIVATE` with a generic public version.
 - No analytics, crash reporting, ads, accounts or cloud sync. Before adding any dependency, check that it doesn't phone home.
 - Keep `allowBackup="false"` and `data_extraction_rules.xml`, which exclude everything. `FLAG_SECURE` in `MainActivity` stays on by default (setting `block_screenshots`, Settings → Privacy); turning it off must keep the confirmation dialog. Always keep `setRecentsScreenshotEnabled(false)`.
 - **Never commit** `keystore.properties`, `*.jks` or APKs (all in `.gitignore`). The repo is **public**.

@@ -36,7 +36,7 @@ Privacy policy: https://cycle-period-tracker.netlify.app/privacy
 
 | Guarantee | How |
 |---|---|
-| Can't send data anywhere | `INTERNET` permission is **not** requested and is actively stripped from any library (`AndroidManifest.xml`, `tools:node="remove"`). Android blocks all network access for apps without it. Verify on the phone: *Settings → Apps → Cycle → Permissions* lists only Notifications. The GitHub links in Settings open in your browser; the app itself never connects. |
+| Can't send data anywhere | `INTERNET` permission is **not** requested and is actively stripped from any library (`AndroidManifest.xml`, `tools:node="remove"`). Android blocks all network access for apps without it. Verify on the phone: *Settings → Apps → Cycle → Permissions* lists only Notifications (and, under special access, Alarms & reminders). The GitHub links in Settings open in your browser; the app itself never connects. |
 | Not copied to Google/Samsung cloud | `allowBackup="false"` + `data_extraction_rules.xml` excluding everything |
 | Other apps can't read it | Stored in the app's private internal storage (`files/cycle_data.json`), protected by Android's file-based encryption |
 | Not visible in screenshots/recents | `FLAG_SECURE` on the window (on by default; can be turned off in Settings → Privacy after a warning). Hidden in recent apps either way on Android 13+ (`setRecentsScreenshotEnabled(false)`) |
@@ -49,7 +49,7 @@ Privacy policy: https://cycle-period-tracker.netlify.app/privacy
 - One tap to mark "Period started" or edit today
 - History: every cycle with period and cycle length, averages, most frequent symptoms
 - **Encrypted backup export / import** (see below)
-- Optional reminders (all off by default): upcoming period (on the day or up to 3 days before; tap the row to change), fertile window, daily log, overdue backup, at a time you choose. The lock screen only shows "Reminder".
+- Optional reminders (all off by default): upcoming period (on the day or up to 3 days before; tap the row to change), fertile window, daily log, overdue backup, at a time you choose, on time without changing battery settings. "Send a test" checks that notifications get through. The lock screen only shows "Reminder".
 - Themes: Auto / Light / Dark, an optional true-black (AMOLED) mode, and seven accent colours (pink, red, orange, yellow, green, blue, purple) tuned for both light and dark
 - Screenshot blocking on by default (*Settings → Privacy*); turning it off asks you to confirm first
 

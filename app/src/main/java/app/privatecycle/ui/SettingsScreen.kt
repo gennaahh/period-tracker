@@ -164,6 +164,10 @@ fun SettingsScreen(vm: CycleViewModel) {
                 SettingsRow(AppIcons.Clock, "Time", r.time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))) {
                     pickTime = true
                 }
+                RowDivider()
+                SettingsRow(AppIcons.Bell, "Send a test") {
+                    if (!Notifier.postTest(context)) notificationsBlocked = true
+                }
             }
         }
 

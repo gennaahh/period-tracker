@@ -15,6 +15,12 @@
     <!-- Reminders (all off by default): show notifications, and re-arm the daily alarm after a reboot. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!--
+      Exact alarm for the daily reminder check, so it fires on time without "Unrestricted" battery.
+      USE_EXACT_ALARM is granted automatically on Android 13+; SCHEDULE_EXACT_ALARM covers 12 (granted by default there).
+    -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 
     <!--
       allowBackup=false + data extraction rules: data is never copied to Google/Samsung

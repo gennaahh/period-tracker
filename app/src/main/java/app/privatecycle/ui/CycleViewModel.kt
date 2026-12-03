@@ -117,6 +117,7 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // Re-arm on every start: alarms are dropped if the app is force-stopped.
         ReminderScheduler.schedule(app)
+        ReminderScheduler.catchUp(app)
         viewModelScope.launch {
             try {
                 entries = withContext(Dispatchers.IO) { store.load() }.associateBy { it.date }
