@@ -66,6 +66,17 @@ object ReminderPrefs {
             .apply()
     }
 
+    /** Diagnostics, shown in the test notification: what the alarm last did. */
+    const val DIAG_SCHEDULED = "reminder_diag_scheduled"
+    const val DIAG_FIRED = "reminder_diag_fired"
+    const val DIAG_CHECK = "reminder_diag_check"
+
+    private val stamp = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM HH:mm")
+    fun stamp(t: LocalDateTime): String = t.format(stamp)
+    fun note(context: Context, key: String, value: String) {
+        prefs(context).edit().putString(key, value).apply()
+    }
+
     fun date(p: SharedPreferences, key: String): LocalDate? =
         p.getString(key, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 }
@@ -88,14 +99,24 @@ object ReminderScheduler {
         )
         if (!settings.anyOn) {
             alarms.cancel(pending)
+            ReminderPrefs.note(context, ReminderPrefs.DIAG_SCHEDULED, "none")
             return
         }
-        val at = Reminders.nextCheck(settings, LocalDateTime.now())
-            .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
-        } else {
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        val next = Reminders.nextCheck(settings, LocalDateTime.now())
+        val at = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
+        try {
+            if (exact) {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+            } else {
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+            }
+            ReminderPrefs.note(
+                context, ReminderPrefs.DIAG_SCHEDULED,
+                ReminderPrefs.stamp(next) + if (exact) " exact" else " inexact",
+            )
+        } catch (e: Exception) {
+            ReminderPrefs.note(context, ReminderPrefs.DIAG_SCHEDULED, "failed: ${e.javaClass.simpleName}")
         }
     }
 
@@ -104,10 +125,7 @@ object ReminderScheduler {
         val settings = ReminderPrefs.load(ReminderPrefs.prefs(context))
         if (!settings.anyOn || LocalDateTime.now().toLocalTime() < settings.time) return
         thread {
-            try {
-                ReminderReceiver.check(context.applicationContext)
-            } catch (_: Exception) {
-            }
+            ReminderReceiver.checkLogged(context.applicationContext, "app")
         }
     }
 }
@@ -119,12 +137,11 @@ class ReminderReceiver : BroadcastReceiver() {
             ReminderScheduler.schedule(context)
             return
         }
+        ReminderPrefs.note(context, ReminderPrefs.DIAG_FIRED, ReminderPrefs.stamp(LocalDateTime.now()))
         val result = goAsync()
         thread {
             try {
-                check(context.applicationContext)
-            } catch (_: Exception) {
-                // Never crash in the background; the next day's check will try again.
+                checkLogged(context.applicationContext, "alarm")
             } finally {
                 ReminderScheduler.schedule(context)
                 result.finish()
@@ -133,13 +150,29 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        /** Runs [check] and notes the outcome for the test notification. Never throws. */
+        fun checkLogged(context: Context, source: String) {
+            val outcome = try {
+                check(context)
+            } catch (e: Exception) {
+                // Never crash in the background; the next day's check will try again.
+                "error ${e.javaClass.simpleName}"
+            }
+            // Opening the app after the alarm ran shouldn't hide what the alarm did.
+            if (source == "app" && outcome == "already ran today") return
+            ReminderPrefs.note(
+                context, ReminderPrefs.DIAG_CHECK,
+                "${ReminderPrefs.stamp(LocalDateTime.now())} ($source): $outcome",
+            )
+        }
+
         /** Synchronized: the alarm and the catch-up on app start could otherwise both run it. */
         @Synchronized
-        fun check(context: Context) {
+        fun check(context: Context): String {
             val prefs = ReminderPrefs.prefs(context)
             val today = LocalDate.now()
             // Once a day at most, even if the time is changed after today's check already ran.
-            if (ReminderPrefs.date(prefs, ReminderPrefs.LAST_RUN) == today) return
+            if (ReminderPrefs.date(prefs, ReminderPrefs.LAST_RUN) == today) return "already ran today"
             val due = Reminders.due(
                 ReminderPrefs.load(prefs),
                 Store(context).load(),
@@ -151,7 +184,9 @@ class ReminderReceiver : BroadcastReceiver() {
             val edit = prefs.edit().putString(ReminderPrefs.LAST_RUN, today.toString())
             if (due.any { it.kind == ReminderKind.BACKUP }) edit.putString(ReminderPrefs.LAST_BACKUP_REMINDER, today.toString())
             edit.apply()
+            if (!Notifier.canPost(context)) return "notifications off"
             due.forEach { Notifier.post(context, it) }
+            return if (due.isEmpty()) "nothing due" else due.joinToString { it.kind.name.lowercase() }
         }
     }
 }
@@ -175,11 +210,16 @@ object Notifier {
     /** Shown from Settings so it's easy to see that notifications get through. */
     fun postTest(context: Context): Boolean {
         if (!canPost(context)) return false
-        post(context, Reminder(ReminderKind.DAILY_LOG, "Test", "Reminders are working"))
+        val p = ReminderPrefs.prefs(context)
+        fun get(key: String) = p.getString(key, null) ?: "never"
+        val details = "Next alarm: ${get(ReminderPrefs.DIAG_SCHEDULED)}\n" +
+            "Last alarm: ${get(ReminderPrefs.DIAG_FIRED)}\n" +
+            "Last check: ${get(ReminderPrefs.DIAG_CHECK)}"
+        post(context, Reminder(ReminderKind.DAILY_LOG, "Test", "Reminders are working"), details)
         return true
     }
 
-    fun post(context: Context, r: Reminder) {
+    fun post(context: Context, r: Reminder, details: String? = null) {
         if (!canPost(context)) return
         ensureChannel(context)
         val open = PendingIntent.getActivity(
@@ -205,6 +245,7 @@ object Notifier {
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(public)
+            .apply { if (details != null) style = Notification.BigTextStyle().bigText("${r.text}\n$details") }
             .build()
         context.getSystemService(NotificationManager::class.java)?.notify(r.kind.id, notification)
     }
