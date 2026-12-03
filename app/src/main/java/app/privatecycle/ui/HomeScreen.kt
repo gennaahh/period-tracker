@@ -20,11 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -85,13 +83,7 @@ fun HomeScreen(vm: CycleViewModel) {
     var editing by rememberSaveable { mutableStateOf<LocalDate?>(null) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 8.dp)) {
-        StatusCard(
-            p = prediction,
-            todayEntry = entries[today],
-            today = today,
-            onPeriodStarted = { vm.markPeriodDay(today) },
-            onLogToday = { editing = today },
-        )
+        StatusCard(p = prediction, today = today)
         vm.saveError?.let {
             Text("Couldn't save: $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
@@ -102,6 +94,12 @@ fun HomeScreen(vm: CycleViewModel) {
             marks = marks,
             today = today,
             onDayClick = { editing = it },
+        )
+        QuickActions(
+            p = prediction,
+            todayEntry = entries[today],
+            onPeriodStarted = { vm.markPeriodDay(today) },
+            onLogToday = { editing = today },
         )
     }
 
@@ -116,13 +114,7 @@ fun HomeScreen(vm: CycleViewModel) {
 // ---------------------------------------------------------------- status card
 
 @Composable
-private fun StatusCard(
-    p: Prediction?,
-    todayEntry: DayEntry?,
-    today: LocalDate,
-    onPeriodStarted: () -> Unit,
-    onLogToday: () -> Unit,
-) {
+private fun StatusCard(p: Prediction?, today: LocalDate) {
     val fertileToday = p != null && !p.onPeriod && !today.isBefore(p.fertileStart) && !today.isAfter(p.fertileEnd)
     val (headline, sub) = when {
         p == null -> "Welcome" to "Log a period to see predictions"
@@ -134,7 +126,6 @@ private fun StatusCard(
         p.daysUntilNext == 0 -> "Today" to "Period expected"
         else -> "${days(-p.daysUntilNext)} late" to "Expected ${p.nextStart.format(shortDate)}"
     }
-    val loggedPeriodToday = todayEntry?.flow?.isPeriod == true
     val onContainer = MaterialTheme.colorScheme.onPrimaryContainer
 
     Surface(
@@ -164,21 +155,41 @@ private fun StatusCard(
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!loggedPeriodToday) {
-                    Button(
-                        onClick = onPeriodStarted,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = CycleColors.period, contentColor = Color.White),
-                    ) { Text(if (p?.onPeriod == true) "Still on period" else "Period started") }
-                }
-                OutlinedButton(
-                    onClick = onLogToday,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = onContainer),
-                ) { Text(if (todayEntry == null) "Log today" else "Edit today") }
+        }
+    }
+}
+
+/** "Period started" / "Log today", pinned under the calendar so they're within thumb reach. */
+@Composable
+private fun QuickActions(
+    p: Prediction?,
+    todayEntry: DayEntry?,
+    onPeriodStarted: () -> Unit,
+    onLogToday: () -> Unit,
+) {
+    val loggedPeriodToday = todayEntry?.flow?.isPeriod == true
+    val contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!loggedPeriodToday) {
+            Button(
+                onClick = onPeriodStarted,
+                modifier = Modifier.weight(1f),
+                contentPadding = contentPadding,
+                colors = ButtonDefaults.buttonColors(containerColor = CycleColors.period, contentColor = Color.White),
+            ) {
+                Icon(AppIcons.Drop, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(if (p?.onPeriod == true) "Still on period" else "Period started")
             }
+        }
+        OutlinedButton(
+            onClick = onLogToday,
+            modifier = Modifier.weight(1f),
+            contentPadding = contentPadding,
+        ) {
+            Icon(AppIcons.Pencil, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(if (todayEntry == null) "Log today" else "Edit today")
         }
     }
 }
@@ -231,10 +242,10 @@ private fun MonthPager(
                 TextButton(onClick = { scope.launch { pager.animateScrollToPage(PAGER_CENTER) } }) { Text("Today") }
             }
             IconButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous month")
+                Icon(AppIcons.ChevronLeft, contentDescription = "Previous month")
             }
             IconButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next month")
+                Icon(AppIcons.ChevronRight, contentDescription = "Next month")
             }
         }
         Row(Modifier.padding(vertical = 4.dp)) {

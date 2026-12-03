@@ -21,13 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -107,26 +100,26 @@ fun SettingsScreen(vm: CycleViewModel) {
                 else -> "Last backup ${days(ChronoUnit.DAYS.between(last, LocalDate.now()).toInt())} ago"
             }
             SettingsRow(
-                icon = Icons.Outlined.Share,
+                icon = AppIcons.Export,
                 title = "Export backup",
                 subtitle = lastText,
                 subtitleColor = if (vm.backupOverdue) MaterialTheme.colorScheme.error else null,
                 enabled = busy == null,
             ) { createDoc.launch("cycle-backup-${LocalDate.now()}.pcbak") }
             RowDivider()
-            SettingsRow(Icons.Outlined.Refresh, "Import backup", "Restore from a backup file", enabled = busy == null) {
+            SettingsRow(AppIcons.Import, "Import backup", "Restore from a backup file", enabled = busy == null) {
                 openDoc.launch(arrayOf("*/*"))
             }
             RowDivider()
             SettingsRow(
-                icon = Icons.Outlined.Delete,
+                icon = AppIcons.Trash,
                 title = "Delete all data",
                 tint = MaterialTheme.colorScheme.error,
             ) { confirmDelete = true }
         }
 
         Section("About") {
-            SettingsRow(Icons.Outlined.Lock, "Private by design", "Offline · no accounts · no cloud") {
+            SettingsRow(AppIcons.Shield, "Private by design", "Offline · no accounts · no cloud") {
                 info = "Private by design" to
                     "• Data is stored only on this phone, where other apps can't read it.\n" +
                     "• The app has no internet permission, so Android blocks it from sending anything.\n" +
@@ -135,7 +128,7 @@ fun SettingsScreen(vm: CycleViewModel) {
                     "• Screenshots are blocked and the app is hidden in recent apps."
             }
             RowDivider()
-            SettingsRow(Icons.Outlined.Info, "About predictions", "Estimates, not contraception") {
+            SettingsRow(AppIcons.Info, "About predictions", "Estimates, not contraception") {
                 info = "About predictions" to
                     "Next period = last start + your average cycle (last 6 cycles; 28 days until one is logged).\n\n" +
                     "Ovulation is estimated 14 days before the next period; the fertile window is the 5 days before it plus the day after.\n\n" +
@@ -319,7 +312,7 @@ private fun AccentSwatch(accent: Accent, selected: Boolean, onClick: () -> Unit)
     ) {
         if (selected) {
             Icon(
-                Icons.Filled.Check,
+                AppIcons.Check,
                 contentDescription = accent.label,
                 tint = if (accent.palette == null) Color.White else if (dark) accent.palette.onDark else accent.palette.onLight,
                 modifier = Modifier.size(20.dp),

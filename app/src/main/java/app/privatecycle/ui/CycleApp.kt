@@ -5,13 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,9 +25,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
 private enum class Tab(val label: String, val selectedIcon: ImageVector, val icon: ImageVector) {
-    HISTORY("History", Icons.AutoMirrored.Filled.List, Icons.AutoMirrored.Outlined.List),
-    CALENDAR("Calendar", Icons.Filled.DateRange, Icons.Outlined.DateRange),
-    SETTINGS("Settings", Icons.Filled.Settings, Icons.Outlined.Settings),
+    HISTORY("History", AppIcons.HistorySelected, AppIcons.History),
+    CALENDAR("Calendar", AppIcons.CalendarSelected, AppIcons.Calendar),
+    SETTINGS("Settings", AppIcons.SettingsSelected, AppIcons.Settings),
 }
 
 @Composable
