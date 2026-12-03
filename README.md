@@ -106,3 +106,6 @@ app/src/main/java/app/privatecycle/
 - Next period = last start + average of the last 6 cycle lengths (15–60 days; 28 by default).
 - Ovulation ≈ next period − 14 days; fertile window = ovulation − 5 … ovulation + 1.
 - These are estimates only. They're **not** suitable as contraception.
+
+## License
+Copyright © 2026 gennaahh. Cycle is free software under the [GNU General Public License v3.0](LICENSE): you can use, study, change and share it. If you publish a modified version, it must also be released under GPL-3.0 with its source code.
