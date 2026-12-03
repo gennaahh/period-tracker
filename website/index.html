@@ -118,6 +118,15 @@
         <li><div><b>Samsung phones:</b> turn off <i>Auto Blocker</i> while installing.<p><small>Settings → Security and privacy → Auto Blocker.</small></p></div></li>
         <li><div><b>Updating?</b> Export a backup in the app first, then install the new APK over the old one.<p><small>Your data stays. The app never goes online, so it can't check for updates itself.</small></p><p class="obtainium"><a href="obtainium://add/https://github.com/gennaahh/period-tracker"><img src="img/badge-obtainium.png" width="646" height="250" alt="Get it on Obtainium"></a><small>Install and get update notifications. <a href="https://github.com/ImranR98/Obtainium">Install Obtainium</a> first.</small></p></div></li>
       </ol>
+      <div class="verify" id="verify">
+        <h3>Check it's genuine <small>(optional)</small></h3>
+        <p>Every release is signed with the same key. Compare the APK's signing certificate with this one, for example with <a href="https://github.com/soupslurpr/AppVerifier">AppVerifier</a>.</p>
+        <dl>
+          <dt>Package</dt><dd><code>app.privatecycle</code></dd>
+          <dt>SHA-256</dt><dd><code class="fp">49:<wbr>8B:<wbr>4B:<wbr>46:<wbr>46:<wbr>A5:<wbr>FF:<wbr>72:<wbr>81:<wbr>67:<wbr>C2:<wbr>E5:<wbr>82:<wbr>CE:<wbr>B5:<wbr>F2:<wbr>E7:<wbr>A3:<wbr>68:<wbr>BF:<wbr>72:<wbr>6D:<wbr>F2:<wbr>E0:<wbr>FE:<wbr>79:<wbr>DA:<wbr>BB:<wbr>FA:<wbr>71:<wbr>05:<wbr>D2</code></dd>
+        </dl>
+        <button class="btn btn-ghost copy" type="button" data-copy="app.privatecycle&#10;49:8B:4B:46:46:A5:FF:72:81:67:C2:E5:82:CE:B5:F2:E7:A3:68:BF:72:6D:F2:E0:FE:79:DA:BB:FA:71:05:D2">Copy for AppVerifier</button>
+      </div>
     </div>
   </section>
 
@@ -128,7 +137,7 @@
       <details><summary>How are predictions made?</summary><p>Next period = last start + the average of your last 6 cycles (28 days until you have data, or what you entered in the intro). Ovulation is estimated 14 days before the next period, and the fertile window is the 5 days before it plus the day after.</p></details>
       <details><summary>Can I use it for contraception?</summary><p>No. The predictions are estimates only and are not suitable as contraception.</p></details>
       <details><summary>What if I lose my phone?</summary><p>Only an exported backup can bring your data back. Settings → Data → Export backup saves an encrypted file wherever you choose. Forgetting the passphrase means the backup can't be opened. That's the point.</p></details>
-      <details><summary>Why is Android warning me about the file?</summary><p>Android warns about every app installed from outside the Play Store. Release APKs are built from the public source code by GitHub Actions and always signed with the same key, so updates install over the existing app.</p></details>
+      <details><summary>Why is Android warning me about the file?</summary><p>Android warns about every app installed from outside the Play Store. Release APKs are built from the public source code by GitHub Actions and always signed with the same key, so updates install over the existing app. To check a download yourself, compare its <a href="#verify">signing fingerprint</a>.</p></details>
       <details><summary>How do I hear about new versions?</summary><p>Cycle never goes online, so it can't tell you. Tap <i>Settings → About → Version</i> now and then, or use <a href="https://github.com/ImranR98/Obtainium">Obtainium</a>, an open-source app that checks GitHub for updates and notifies you. After installing it, <a href="obtainium://add/https://github.com/gennaahh/period-tracker">add Cycle to Obtainium</a>. It's optional: Obtainium contacts GitHub regularly to check, while Cycle itself stays offline.</p></details>
       <details><summary>Does this website track me?</summary><p>No cookies, analytics or external fonts. To find the newest APK, your browser asks GitHub's public API, and the download itself comes from GitHub. Details on the <a href="/privacy">privacy page</a>.</p></details>
     </div>
@@ -158,6 +167,17 @@
 </footer>
 
 <script>
+  // Copy the package name and fingerprint in the format AppVerifier expects.
+  document.querySelectorAll(".copy").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var label = b.textContent;
+      navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function () {
+        b.textContent = "Copied";
+        setTimeout(function () { b.textContent = label; }, 1500);
+      }, function () {});
+    });
+  });
+
   // The release asset is named Cycle-<version>.apk, so look up the newest one.
   // Without JS, or if GitHub's API is unreachable, the buttons open the latest release page.
   (function () {
