@@ -25,7 +25,7 @@ An Android app that keeps all data on the phone. There's no server, no account a
 - One-tap "Period started today" / "Still on period"
 - History: every cycle with period and cycle length, averages, most frequent symptoms
 - **Encrypted backup export / import** (see below)
-- Themes: Auto / Light / Dark, an optional true-black (AMOLED) mode, and accent colours including wallpaper colours (Material You)
+- Themes: Auto / Light / Dark, an optional true-black (AMOLED) mode, and seven accent colours (pink, red, orange, yellow, green, blue, purple) tuned for both light and dark
 
 ## Backups
 *Backup tab → Export encrypted backup* asks where to save the file (phone storage, SD card or USB drive) and then for a passphrase.

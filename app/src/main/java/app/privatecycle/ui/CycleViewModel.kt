@@ -43,7 +43,7 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         Appearance(
             mode = enumPref(KEY_THEME, ThemeMode.SYSTEM),
             pureBlack = prefs.getBoolean(KEY_PURE_BLACK, false),
-            accent = enumPref(KEY_ACCENT, Accent.ROSE).takeIf { it in Accent.available } ?: Accent.ROSE,
+            accent = Accent.fromPref(prefs.getString(KEY_ACCENT, null)),
         )
     )
         private set

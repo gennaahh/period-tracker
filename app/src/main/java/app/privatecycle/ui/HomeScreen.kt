@@ -69,6 +69,8 @@ import java.util.Locale
 private val monthTitle: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy")
 private const val PAGER_CENTER = 600
 private val LEGEND_HEIGHT = 32.dp
+private val MONTH_HEADER_HEIGHT = 48.dp
+private val WEEKDAYS_HEIGHT = 24.dp
 
 @Composable
 private fun isDarkBackground() = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -230,42 +232,47 @@ private fun MonthPager(
     val shown = base.plusMonths((pager.currentPage - PAGER_CENTER).toLong())
     val firstDayOfWeek = remember { WeekFields.of(Locale.getDefault()).firstDayOfWeek }
 
-    Column(modifier) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                shown.format(monthTitle),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
-            )
-            if (shown != base) {
-                TextButton(onClick = { scope.launch { pager.animateScrollToPage(PAGER_CENTER) } }) { Text("Today") }
-            }
-            IconButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }) {
-                Icon(AppIcons.ChevronLeft, contentDescription = "Previous month")
-            }
-            IconButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }) {
-                Icon(AppIcons.ChevronRight, contentDescription = "Next month")
-            }
-        }
-        Row(Modifier.padding(vertical = 4.dp)) {
-            for (i in 0 until 7) {
+    // Fixed header heights let the grid size itself up front, so the whole calendar
+    // (header, grid, legend) can be centred in whatever height is left.
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val cell = minOf(maxWidth / 7, (maxHeight - MONTH_HEADER_HEIGHT - WEEKDAYS_HEIGHT - LEGEND_HEIGHT) / 6, 64.dp)
+        Column {
+            Row(Modifier.fillMaxWidth().height(MONTH_HEADER_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    firstDayOfWeek.plus(i.toLong()).getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    shown.format(monthTitle),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f).padding(start = 4.dp),
                 )
+                if (shown != base) {
+                    TextButton(onClick = { scope.launch { pager.animateScrollToPage(PAGER_CENTER) } }) { Text("Today") }
+                }
+                IconButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }) {
+                    Icon(AppIcons.ChevronLeft, contentDescription = "Previous month")
+                }
+                IconButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }) {
+                    Icon(AppIcons.ChevronRight, contentDescription = "Next month")
+                }
             }
-        }
-        HorizontalPager(
-            state = pager,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            verticalAlignment = Alignment.Top,
-            beyondViewportPageCount = 1,
-        ) { page ->
-            MonthGrid(base.plusMonths((page - PAGER_CENTER).toLong()), firstDayOfWeek.value, entries, marks, today, onDayClick)
+            Row(Modifier.height(WEEKDAYS_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+                for (i in 0 until 7) {
+                    Text(
+                        firstDayOfWeek.plus(i.toLong()).getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxWidth().height(cell * 6 + LEGEND_HEIGHT),
+                verticalAlignment = Alignment.Top,
+                beyondViewportPageCount = 1,
+            ) { page ->
+                MonthGrid(base.plusMonths((page - PAGER_CENTER).toLong()), firstDayOfWeek.value, cell, entries, marks, today, onDayClick)
+            }
         }
     }
 }
@@ -274,6 +281,7 @@ private fun MonthPager(
 private fun MonthGrid(
     month: YearMonth,
     firstDayOfWeek: Int,
+    cell: Dp,
     entries: Map<LocalDate, DayEntry>,
     marks: Marks,
     today: LocalDate,
@@ -283,11 +291,9 @@ private fun MonthGrid(
     val length = month.lengthOfMonth()
     val rows = (offset + length + 6) / 7
     val dark = isDarkBackground()
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // Always size for 6 rows (plus the legend) so nothing scrolls and the legend doesn't jump between months.
-        val cell = minOf(maxWidth / 7, (maxHeight - LEGEND_HEIGHT) / 6, 64.dp)
-        Column {
-          Column(Modifier.height(cell * 6)) {
+    // Always sized for 6 rows (plus the legend) so nothing scrolls and the legend doesn't jump between months.
+    Column {
+        Column(Modifier.height(cell * 6)) {
             for (r in 0 until rows) {
                 Row(Modifier.fillMaxWidth().height(cell)) {
                     for (c in 0 until 7) {
@@ -301,9 +307,8 @@ private fun MonthGrid(
                     }
                 }
             }
-          }
-          Legend(dark)
         }
+        Legend(dark)
     }
 }
 

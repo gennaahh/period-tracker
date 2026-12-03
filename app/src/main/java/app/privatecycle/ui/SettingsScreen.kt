@@ -45,9 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -289,7 +287,7 @@ private fun AppearanceSettings(a: Appearance, onChange: (Appearance) -> Unit) {
             modifier = Modifier.padding(top = 16.dp, bottom = 10.dp),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Accent.available.forEach { accent ->
+            Accent.entries.forEach { accent ->
                 AccentSwatch(accent, selected = a.accent == accent) { onChange(a.copy(accent = accent)) }
             }
         }
@@ -298,14 +296,11 @@ private fun AppearanceSettings(a: Appearance, onChange: (Appearance) -> Unit) {
 
 @Composable
 private fun AccentSwatch(accent: Accent, selected: Boolean, onClick: () -> Unit) {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val fill = accent.palette?.let { Brush.linearGradient(listOf(if (dark) it.dark else it.light, if (dark) it.dark else it.light)) }
-        ?: Brush.sweepGradient(listOf(Color(0xFFE57373), Color(0xFFFFD54F), Color(0xFF81C784), Color(0xFF64B5F6), Color(0xFFBA68C8), Color(0xFFE57373)))
     Box(
         Modifier
             .size(36.dp)
             .clip(CircleShape)
-            .background(fill)
+            .background(accent.palette.swatch)
             .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -314,7 +309,7 @@ private fun AccentSwatch(accent: Accent, selected: Boolean, onClick: () -> Unit)
             Icon(
                 AppIcons.Check,
                 contentDescription = accent.label,
-                tint = if (accent.palette == null) Color.White else if (dark) accent.palette.onDark else accent.palette.onLight,
+                tint = accent.palette.onSwatch,
                 modifier = Modifier.size(20.dp),
             )
         }
