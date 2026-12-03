@@ -545,11 +545,23 @@ private fun SwitchRow(
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (subtitleIsValue) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (subtitleIsValue) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                // A tappable value (e.g. "2 days before") gets a small pencil so it reads as editable.
+                if (subtitleIsValue && onClick != null) {
+                    Spacer(Modifier.width(4.dp))
+                    Icon(
+                        AppIcons.Pencil,
+                        contentDescription = "Change",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }

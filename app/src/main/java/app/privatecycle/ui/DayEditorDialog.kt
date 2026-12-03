@@ -88,18 +88,15 @@ fun DayEditorSheet(initial: DayEntry, onDone: (DayEntry) -> Unit) {
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 16.dp),
         ) {
-            Row(Modifier.padding(start = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        initial.date.format(editorDate),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    relativeDay(initial.date)?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+            Column(Modifier.padding(start = 4.dp, bottom = 12.dp)) {
+                Text(
+                    initial.date.format(editorDate),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                relativeDay(initial.date)?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Button(onClick = { onDone(current()) }) { Text("Done") }
             }
 
             Surface(
@@ -168,15 +165,17 @@ fun DayEditorSheet(initial: DayEntry, onDone: (DayEntry) -> Unit) {
                 }
             }
 
-            if (!initial.isEmpty) {
-                TextButton(
-                    onClick = { onDone(DayEntry(initial.date)) },
-                    modifier = Modifier.padding(top = 8.dp),
-                ) {
-                    Icon(AppIcons.Trash, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Clear this day", color = MaterialTheme.colorScheme.error)
+            // Bottom bar: "Clear this day" on the left (logged days only), Done on the right.
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!initial.isEmpty) {
+                    TextButton(onClick = { onDone(DayEntry(initial.date)) }) {
+                        Icon(AppIcons.Trash, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Clear this day", color = MaterialTheme.colorScheme.error)
+                    }
                 }
+                Spacer(Modifier.weight(1f))
+                Button(onClick = { onDone(current()) }) { Text("Done") }
             }
         }
     }
