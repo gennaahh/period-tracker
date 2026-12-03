@@ -19,6 +19,8 @@ To install:
 
 Optional: [Obtainium](https://github.com/ImranR98/Obtainium) can check GitHub for new versions and notify you. Add `https://github.com/gennaahh/period-tracker` in Obtainium. Cycle itself stays offline, but Obtainium contacts GitHub regularly to check.
 
+<a href="https://cycle-period-tracker.netlify.app/#install"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="60" alt="Get it on Obtainium"></a>
+
 <p>
   <img src="docs/screenshots/calendar-light.png" width="180" alt="Calendar, light">
   <img src="docs/screenshots/calendar-true-black.png" width="180" alt="Calendar, true black">
