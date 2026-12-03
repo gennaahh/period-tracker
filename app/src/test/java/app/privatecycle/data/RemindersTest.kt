@@ -59,6 +59,17 @@ class RemindersTest {
         assertEquals(setOf(ReminderKind.DAILY_LOG), kinds(all, today, list = emptyList(), lastBackup = null))
     }
 
+    @Test fun sentTodayOnlyCountsToday() {
+        val day = LocalDate.of(2026, 12, 3)
+        val rec = Reminders.sentRecord(setOf(ReminderKind.BACKUP, ReminderKind.DAILY_LOG), day)
+        assertEquals("2026-12-03|DAILY_LOG,BACKUP", rec)
+        assertEquals(setOf(ReminderKind.DAILY_LOG, ReminderKind.BACKUP), Reminders.sentToday(rec, day))
+        assertEquals(emptySet<ReminderKind>(), Reminders.sentToday(rec, day.plusDays(1)))
+        assertEquals(emptySet<ReminderKind>(), Reminders.sentToday(null, day))
+        assertEquals(emptySet<ReminderKind>(), Reminders.sentToday("garbage", day))
+        assertEquals(emptySet<ReminderKind>(), Reminders.sentToday(Reminders.sentRecord(emptySet(), day), day))
+    }
+
     @Test fun nextCheckIsTodayIfAheadElseTomorrow() {
         val s = ReminderSettings(hour = 9, minute = 30)
         assertEquals(LocalDateTime.of(2026, 12, 3, 9, 30), Reminders.nextCheck(s, LocalDateTime.of(2026, 12, 3, 8, 0)))

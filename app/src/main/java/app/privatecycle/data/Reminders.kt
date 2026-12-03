@@ -80,6 +80,19 @@ object Reminders {
         return out
     }
 
+    /**
+     * Which reminders were already sent today, from the stored record "yyyy-MM-dd|KIND,KIND".
+     * Each kind is sent at most once a day, so moving the time later the same day still works.
+     */
+    fun sentToday(record: String?, today: LocalDate): Set<ReminderKind> {
+        val parts = record?.split('|') ?: return emptySet()
+        if (parts.size != 2 || parts[0] != today.toString()) return emptySet()
+        return parts[1].split(',').mapNotNull { n -> ReminderKind.entries.firstOrNull { it.name == n } }.toSet()
+    }
+
+    fun sentRecord(kinds: Set<ReminderKind>, today: LocalDate): String =
+        "$today|" + kinds.sortedBy { it.id }.joinToString(",") { it.name }
+
     /** Next time the daily check should run: today at the set time if that's still ahead, else tomorrow. */
     fun nextCheck(s: ReminderSettings, now: LocalDateTime): LocalDateTime {
         val todayAt = now.toLocalDate().atTime(s.time)

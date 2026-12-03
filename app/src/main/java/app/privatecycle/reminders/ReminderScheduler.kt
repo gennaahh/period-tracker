@@ -36,6 +36,7 @@ object ReminderPrefs {
     private const val HOUR = "reminder_hour"
     private const val MINUTE = "reminder_minute"
     const val LAST_RUN = "reminder_last_run"
+    const val SENT = "reminder_sent"
     const val LAST_BACKUP_REMINDER = "reminder_last_backup"
     const val LAST_BACKUP = "last_backup"
 
@@ -159,7 +160,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 "error ${e.javaClass.simpleName}"
             }
             // Opening the app after the alarm ran shouldn't hide what the alarm did.
-            if (source == "app" && outcome == "already ran today") return
+            if (source == "app" && outcome.startsWith("nothing")) return
             ReminderPrefs.note(
                 context, ReminderPrefs.DIAG_CHECK,
                 "${ReminderPrefs.stamp(LocalDateTime.now())} ($source): $outcome",
@@ -171,8 +172,9 @@ class ReminderReceiver : BroadcastReceiver() {
         fun check(context: Context): String {
             val prefs = ReminderPrefs.prefs(context)
             val today = LocalDate.now()
-            // Once a day at most, even if the time is changed after today's check already ran.
-            if (ReminderPrefs.date(prefs, ReminderPrefs.LAST_RUN) == today) return "already ran today"
+            if (!Notifier.canPost(context)) return "notifications off"
+            // Each reminder at most once a day; the time can be moved later and today's still comes.
+            val sent = Reminders.sentToday(prefs.getString(ReminderPrefs.SENT, null), today)
             val due = Reminders.due(
                 ReminderPrefs.load(prefs),
                 Store(context).load(),
@@ -180,13 +182,16 @@ class ReminderReceiver : BroadcastReceiver() {
                 ReminderPrefs.date(prefs, ReminderPrefs.LAST_BACKUP),
                 ReminderPrefs.date(prefs, ReminderPrefs.LAST_BACKUP_REMINDER),
                 BaselinePrefs.load(prefs),
-            )
-            val edit = prefs.edit().putString(ReminderPrefs.LAST_RUN, today.toString())
+            ).filterNot { it.kind in sent }
+            val edit = prefs.edit()
+                .putString(ReminderPrefs.LAST_RUN, today.toString())
+                .putString(ReminderPrefs.SENT, Reminders.sentRecord(sent + due.map { it.kind }, today))
             if (due.any { it.kind == ReminderKind.BACKUP }) edit.putString(ReminderPrefs.LAST_BACKUP_REMINDER, today.toString())
             edit.apply()
-            if (!Notifier.canPost(context)) return "notifications off"
             due.forEach { Notifier.post(context, it) }
-            return if (due.isEmpty()) "nothing due" else due.joinToString { it.kind.name.lowercase() }
+            return if (due.isEmpty()) {
+                if (sent.isEmpty()) "nothing due" else "nothing new (sent today: ${sent.joinToString { it.name.lowercase() }})"
+            } else due.joinToString { it.kind.name.lowercase() }
         }
     }
 }
