@@ -27,6 +27,8 @@ To install:
 
 ## Privacy guarantees (and where they come from)
 
+Privacy policy: https://cycle-period-tracker.netlify.app/privacy
+
 | Guarantee | How |
 |---|---|
 | Can't send data anywhere | `INTERNET` permission is **not** requested and is actively stripped from any library (`AndroidManifest.xml`, `tools:node="remove"`). Android blocks all network access for apps without it. Verify on the phone: *Settings → Apps → Cycle → Permissions* lists only Notifications. The GitHub links in Settings open in your browser; the app itself never connects. |

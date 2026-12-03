@@ -15,3 +15,9 @@
   from = "/releases"
   to = "https://github.com/gennaahh/period-tracker/releases/latest"
   status = 302
+
+# /privacy serves privacy.html
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy.html"
+  status = 200

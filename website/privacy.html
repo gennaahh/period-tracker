@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Cycle</title>
+<meta name="description" content="Privacy policy for Cycle, the offline period tracker, and this website.">
+<meta name="theme-color" content="#E0405E">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>
+  try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+ <div class="wrap bar">
+  <a class="brand" href="/"><img src="favicon.svg" alt="">Cycle</a>
+  <nav>
+    <a href="/#privacy">Privacy</a>
+    <a href="/#install">Install</a>
+    <a href="/#faq">FAQ</a>
+    <span class="icons">
+      <button class="theme" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+      </button>
+      <a class="gh" href="https://github.com/gennaahh/period-tracker" aria-label="Source code on GitHub" title="Source code on GitHub">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </span>
+  </nav>
+ </div>
+</header>
+
+<main class="wrap doc">
+  <h1>Privacy</h1>
+  <p class="updated">Last updated 3 December 2026</p>
+
+  <div class="summary"><p><b>In short:</b> the Cycle app collects nothing. Your data stays on your phone, and the app can't connect to the internet. This website has no cookies, analytics or trackers.</p></div>
+
+  <h2>The Cycle app</h2>
+  <ul>
+    <li><b>Nothing is collected.</b> There's no account, no server, no analytics, no crash reporting and no ads. Nobody, including the developer, receives any of your data.</li>
+    <li><b>No internet access.</b> The app doesn't have Android's internet permission, so Android blocks it from sending anything. You can check: <i>Settings → Apps → Cycle → Permissions</i>.</li>
+    <li><b>Stored only on your phone.</b> What you log (period days, flow, symptoms, mood, notes, settings) is saved in the app's private storage, which other apps can't read and which Android encrypts.</li>
+    <li><b>No cloud backups.</b> Google and Samsung backups are turned off for this app, so your data isn't copied to their clouds.</li>
+    <li><b>Your backups, your choice.</b> <i>Export backup</i> saves a file encrypted with your passphrase (AES-256) wherever you pick. Where that file goes afterwards is up to you.</li>
+    <li><b>Reminders</b> are created on the phone. The lock screen only shows "Reminder".</li>
+    <li><b>Permissions:</b> Notifications (for reminders, off by default) and starting at boot (to keep reminders scheduled). Nothing else.</li>
+    <li><b>Links</b> in Settings (website, GitHub, share) open your browser or share sheet. The app itself still doesn't connect.</li>
+    <li><b>Deleting your data:</b> <i>Settings → Data → Delete all data</i>, or uninstall the app. Either way it's gone from the phone.</li>
+  </ul>
+
+  <h2>This website</h2>
+  <ul>
+    <li><b>No cookies, analytics, trackers or external fonts.</b></li>
+    <li><b>Hosting.</b> The site is hosted by Netlify, which, like any web host, processes technical data such as your IP address and browser to deliver pages and keep the service secure. See <a href="https://www.netlify.com/privacy/">Netlify's privacy policy</a>.</li>
+    <li><b>Download button.</b> To find the newest version, your browser asks GitHub's public API, and the APK is downloaded from GitHub. GitHub receives your IP address for these requests. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</li>
+    <li><b>Light/dark choice.</b> If you use the theme switch, your choice is saved in your own browser only.</li>
+  </ul>
+
+  <h2>Not a medical device</h2>
+  <p>Cycle's predictions are estimates. They're not medical advice and are not suitable as contraception.</p>
+
+  <h2>Changes and contact</h2>
+  <p>This page lives in the <a href="https://github.com/gennaahh/period-tracker">public repository</a>, so every change is visible in its history. Questions? <a href="https://github.com/gennaahh/period-tracker/issues">Open an issue on GitHub</a>.</p>
+</main>
+
+<script src="theme.js"></script>
+<footer>
+  <div class="wrap">
+    <span>Cycle · a private, offline period tracker · <a href="https://github.com/gennaahh/period-tracker/blob/main/LICENSE">GPL-3.0</a></span>
+    <span class="links"><a href="/privacy">Privacy</a><a href="https://github.com/gennaahh/period-tracker">Source on GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>
