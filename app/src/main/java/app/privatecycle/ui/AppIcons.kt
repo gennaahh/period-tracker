@@ -70,6 +70,21 @@ object AppIcons {
         stroke("M13.8 6.9l3.3 3.3")
     }
 
+    // Day log sections.
+    val Pulse = icon("Pulse") { stroke("M3 12.5h3.5l2.25-5.5 4 11 2.5-6.5 1.25 1H21") }
+    val Smile = icon("Smile") {
+        stroke(circle(12f, 12f, 9f))
+        stroke("M8.5 14.25c.9 1.25 2.1 1.9 3.5 1.9s2.6-.65 3.5-1.9")
+        fill(circle(9f, 10f, 1.15f))
+        fill(circle(15f, 10f, 1.15f))
+    }
+    val Note = icon("Note") {
+        stroke("M6.5 3.5h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z")
+        stroke("M8.5 8.5h7")
+        stroke("M8.5 12h7")
+        stroke("M8.5 15.5h4")
+    }
+
     // Settings rows.
     private const val TRAY = "M4.5 14v3.5a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3V14"
     val Export = icon("Export") {
