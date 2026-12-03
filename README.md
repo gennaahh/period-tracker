@@ -13,7 +13,8 @@ Cycle is **Android only** (Android 8.0 or newer). There's no iPhone version, and
 To install:
 1. On your Android phone, tap *Download APK* on the [website](https://cycle-period-tracker.netlify.app), or download `Cycle-<version>.apk` under *Assets* on the [latest release](https://github.com/gennaahh/period-tracker/releases/latest).
 2. Open the downloaded file. When Android asks, allow your browser or file manager to "Install unknown apps". You can turn that off again afterwards.
-3. On Samsung phones, *Auto Blocker* (Settings → Security and privacy) blocks installs from outside the store. Turn it off while installing if it's on.
+
+Install blocked on a Samsung phone? *Auto Blocker* may be on (it's off by default). Turn it off in *Settings → Security and privacy → Auto Blocker* while installing.
 
 **Updates:** the app never goes online, so it can't update itself or tell you about new versions. To check, tap *Settings → About → Version* (it opens the [website](https://cycle-period-tracker.netlify.app)), then download and install the new APK over the old one. Your data stays. Export a backup first, just in case.
 
