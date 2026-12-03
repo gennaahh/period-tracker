@@ -47,6 +47,13 @@ An Android app that keeps all data on the phone. There's no server, no account a
 
 **Signing and updates:** release builds use the signing key named in `keystore.properties`, plus the `.jks` file it points to. Both are **deliberately not in this repository**. Without them the build falls back to the debug key, and you can create your own key with `keytool`, as described in the Android docs. Android only installs an update over the existing app, keeping its data, if the update is signed with the **same key** as the installed version. Keep the key private and backed up. Uninstalling the app deletes its data, so export a backup first.
 
+## Releases (automatic)
+`.github/workflows/release.yml` builds a signed APK, checks it, and publishes a GitHub Release:
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts` and push to `main`.
+2. Either push the matching tag (`git tag v1.2 && git push origin v1.2`) or open **Actions → Release → Run workflow**.
+
+It needs four repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Before publishing, it checks that the APK is signed with the expected key and requests no network permissions.
+
 Run the unit tests (cycle math + backup encryption): `./gradlew test`
 
 ## Project layout
