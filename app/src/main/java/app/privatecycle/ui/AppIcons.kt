@@ -130,6 +130,11 @@ object AppIcons {
         fill(circle(12f, 7.6f, 1.15f))
     }
     // Settings footer.
+    val Globe = icon("Globe") {
+        stroke(circle(12f, 12f, 9f))
+        stroke("M3 12h18")
+        stroke("M12 3c2.4 2.6 3.7 5.6 3.7 9s-1.3 6.4-3.7 9c-2.4-2.6-3.7-5.6-3.7-9S9.6 5.6 12 3Z")
+    }
     val GitHub = icon("GitHub") {
         fill(
             "M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76" +

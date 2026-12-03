@@ -231,9 +231,9 @@ fun SettingsScreen(vm: CycleViewModel) {
                     "These are estimates only. Don't rely on them for contraception."
             }
             RowDivider()
-            // The app never goes online, so updates are downloaded from GitHub by the user.
-            SettingsRow(AppIcons.Import, "Version ${appVersion ?: "?"}", "Get updates on GitHub") {
-                openUrl(context, RELEASES_URL)
+            // The app never goes online, so updates are downloaded from the website by the user.
+            SettingsRow(AppIcons.Import, "Version ${appVersion ?: "?"}", "Get updates on the website") {
+                openUrl(context, WEBSITE_URL)
             }
         }
 
@@ -437,13 +437,13 @@ fun SettingsScreen(vm: CycleViewModel) {
 // ---------------------------------------------------------------- footer
 
 private const val REPO_URL = "https://github.com/gennaahh/period-tracker"
-private const val RELEASES_URL = "$REPO_URL/releases/latest"
+private const val WEBSITE_URL = "https://cycle-period-tracker.netlify.app"
 
 private fun openUrl(context: Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 }
 
-/** GitHub and share-link icons. Links open in the browser; the app itself stays offline. */
+/** Website, GitHub and share-link icons. Links open in the browser; the app itself stays offline. */
 @Composable
 private fun Footer() {
     val context = LocalContext.current
@@ -451,11 +451,14 @@ private fun Footer() {
         Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
+        IconButton(onClick = { openUrl(context, WEBSITE_URL) }) {
+            Icon(AppIcons.Globe, contentDescription = "Open website", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         IconButton(onClick = { openUrl(context, REPO_URL) }) {
             Icon(AppIcons.GitHub, contentDescription = "Open on GitHub", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick = {
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, REPO_URL)
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, WEBSITE_URL)
             runCatching { context.startActivity(Intent.createChooser(send, null)) }
         }) {
             Icon(AppIcons.Share, contentDescription = "Share link", tint = MaterialTheme.colorScheme.onSurfaceVariant)
