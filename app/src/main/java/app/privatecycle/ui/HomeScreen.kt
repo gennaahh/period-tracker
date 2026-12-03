@@ -80,7 +80,8 @@ fun HomeScreen(vm: CycleViewModel) {
     val today = LocalDate.now()
     val entries = vm.entries
     val periods = remember(entries) { CycleMath.periods(entries.values) }
-    val prediction = remember(periods, today) { CycleMath.predict(periods, today) }
+    val baseline = vm.baseline
+    val prediction = remember(periods, today, baseline) { CycleMath.predict(periods, today, baseline) }
     val marks = remember(prediction, today) { CycleMath.marks(prediction, today) }
     var editing by rememberSaveable { mutableStateOf<LocalDate?>(null) }
 

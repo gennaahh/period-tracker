@@ -67,27 +67,43 @@ object CycleMath {
     private fun recentCycleLengths(periods: List<Period>): List<Int> =
         cycles(periods).mapNotNull { it.length }.filter { it in 15..60 }.takeLast(HISTORY)
 
-    fun averageCycleLength(periods: List<Period>): Int =
-        recentCycleLengths(periods).takeIf { it.isNotEmpty() }?.average()?.roundToInt() ?: DEFAULT_CYCLE
+    fun averageCycleLength(periods: List<Period>, fallback: Int = DEFAULT_CYCLE): Int =
+        recentCycleLengths(periods).takeIf { it.isNotEmpty() }?.average()?.roundToInt() ?: fallback
 
-    fun averagePeriodLength(periods: List<Period>): Int =
+    fun averagePeriodLength(periods: List<Period>, fallback: Int = DEFAULT_PERIOD): Int =
         periods.map { it.length }.filter { it in 1..14 }.takeLast(HISTORY)
-            .takeIf { it.isNotEmpty() }?.average()?.roundToInt() ?: DEFAULT_PERIOD
+            .takeIf { it.isNotEmpty() }?.average()?.roundToInt() ?: fallback
 
-    fun predict(periods: List<Period>, today: LocalDate): Prediction? {
-        val last = periods.lastOrNull() ?: return null
-        val avgCycle = averageCycleLength(periods)
-        val avgPeriod = averagePeriodLength(periods)
+    /**
+     * [baseline] holds the user's answers from the intro questions. They fill in for missing data:
+     * the typical cycle and period lengths until logged ones exist, and the last period start when
+     * it is later than anything logged.
+     */
+    fun predict(periods: List<Period>, today: LocalDate, baseline: Baseline = Baseline()): Prediction? {
+        // A period still under way isn't finished, so it doesn't count towards the average length yet.
+        val ongoing = periods.lastOrNull()?.let { !today.isAfter(it.end.plusDays(1)) } == true
+        val avgPeriod = averagePeriodLength(
+            if (ongoing) periods.dropLast(1) else periods,
+            baseline.period ?: DEFAULT_PERIOD,
+        )
+        val estimated = baseline.lastStart
+            ?.takeIf { s -> !s.isAfter(today) && periods.lastOrNull()?.let { DAYS.between(it.end, s) > MAX_GAP } != false }
+            ?.let { Period(it, it.plusDays(avgPeriod - 1L)) }
+        val all = if (estimated != null) periods + estimated else periods
+        val last = all.lastOrNull() ?: return null
+        val avgCycle = averageCycleLength(all, baseline.cycle ?: DEFAULT_CYCLE)
         val next = last.start.plusDays(avgCycle.toLong())
         val ovulation = next.minusDays(LUTEAL_PHASE.toLong())
-        val onPeriod = !today.isBefore(last.start) && !today.isAfter(last.end.plusDays(1)) &&
+        // Logged periods get a day's grace for an unlogged last day; an estimated one ends when estimated.
+        val lastDay = if (last === estimated) last.end else last.end.plusDays(1)
+        val onPeriod = !today.isBefore(last.start) && !today.isAfter(lastDay) &&
             DAYS.between(last.start, today) < 14
         return Prediction(
             lastPeriod = last,
             cycleDay = DAYS.between(last.start, today).toInt() + 1,
             avgCycle = avgCycle,
             avgPeriod = avgPeriod,
-            cyclesUsed = recentCycleLengths(periods).size,
+            cyclesUsed = recentCycleLengths(all).size,
             nextStart = next,
             daysUntilNext = DAYS.between(today, next).toInt(),
             ovulation = ovulation,

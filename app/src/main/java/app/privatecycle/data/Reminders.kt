@@ -45,9 +45,10 @@ object Reminders {
         today: LocalDate,
         lastBackup: LocalDate?,
         lastBackupReminder: LocalDate?,
+        baseline: Baseline = Baseline(),
     ): List<Reminder> {
         val out = mutableListOf<Reminder>()
-        val p = CycleMath.predict(CycleMath.periods(entries), today)
+        val p = CycleMath.predict(CycleMath.periods(entries), today, baseline)
 
         if (s.period && p != null && !p.onPeriod && p.daysUntilNext == s.periodDaysBefore) {
             val title = when (s.periodDaysBefore) {

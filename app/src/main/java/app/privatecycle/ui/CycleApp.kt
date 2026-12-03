@@ -71,4 +71,8 @@ fun CycleApp(vm: CycleViewModel) {
             }
         }
     }
+
+    if (vm.showOnboarding) {
+        OnboardingDialog(initial = vm.baseline, showIntro = true, onDone = vm::finishOnboarding)
+    }
 }

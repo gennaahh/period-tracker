@@ -13,7 +13,7 @@ Cycle is a private, offline period tracker for Android (Kotlin + Jetpack Compose
 The user has real data on the phone, so updates must keep reading it:
 - Local data: `files/cycle_data.json`, written by `Codec` in `data/Store.kt`. Only add fields, with defaults. Never rename or remove existing ones.
 - Backup files (`data/BackupCrypto.kt`): format `PCBK` v1 (PBKDF2-SHA256, AES-256-GCM). Old backups must always stay importable. If the format must change, bump the format byte and keep decrypting v1.
-- Settings in SharedPreferences `settings`: `theme_mode`, `pure_black`, `accent`, `last_backup`, `block_screenshots` (default true), and reminders: `reminder_period`, `reminder_period_days`, `reminder_fertile`, `reminder_daily_log`, `reminder_backup`, `reminder_hour`, `reminder_minute`, `reminder_last_run`, `reminder_last_backup`. Old `accent` names (ROSE, CORAL, …) are mapped by `Accent.fromPref`.
+- Settings in SharedPreferences `settings`: `theme_mode`, `pure_black`, `accent`, `last_backup`, `block_screenshots` (default true), and reminders: `reminder_period`, `reminder_period_days`, `reminder_fertile`, `reminder_daily_log`, `reminder_backup`, `reminder_hour`, `reminder_minute`, `reminder_last_run`, `reminder_last_backup`, and the intro answers (`data/Baseline.kt`): `onboarding_done`, `estimate_last_start`, `estimate_cycle`, `estimate_period`. Old `accent` names (ROSE, CORAL, …) are mapped by `Accent.fromPref`.
 
 ## UI conventions (user preferences)
 - Minimal text. Put explanations behind a tap (an info dialog), not on screen.

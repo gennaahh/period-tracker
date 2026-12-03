@@ -35,6 +35,7 @@ To install:
 
 ## Features
 - Calendar (swipe between months, fits on one screen) with logged periods, predicted periods, estimated fertile window and ovulation
+- A short intro on first open asks when your last period started and your usual cycle and period length, so predictions work before anything is logged (change the answers in *Settings → Data → Your usual cycle*)
 - Per-day log: flow (spotting → heavy), symptoms, mood, note
 - One tap to mark "Period started" or edit today
 - History: every cycle with period and cycle length, averages, most frequent symptoms

@@ -94,6 +94,7 @@ fun SettingsScreen(vm: CycleViewModel) {
     var pickTime by remember { mutableStateOf(false) }
     var notificationsBlocked by remember { mutableStateOf(false) }
     var confirmAllowScreenshots by remember { mutableStateOf(false) }
+    var editBaseline by remember { mutableStateOf(false) }
 
     // Turning a reminder on asks for the notification permission first (Android 13+).
     var pendingReminders by remember { mutableStateOf<ReminderSettings?>(null) }
@@ -176,6 +177,16 @@ fun SettingsScreen(vm: CycleViewModel) {
         }
 
         Section("Data") {
+            val b = vm.baseline
+            SettingsRow(
+                icon = AppIcons.Pulse,
+                title = "Your usual cycle",
+                subtitle = listOfNotNull(
+                    b.cycle?.let { "${days(it)} cycle" },
+                    b.period?.let { "${days(it)} period" },
+                ).joinToString(" · ").ifEmpty { "Used until periods are logged" },
+            ) { editBaseline = true }
+            RowDivider()
             val last = vm.lastBackup
             val lastText = when {
                 last == null -> "Never backed up"
@@ -215,7 +226,7 @@ fun SettingsScreen(vm: CycleViewModel) {
             RowDivider()
             SettingsRow(AppIcons.Info, "About predictions", "Estimates, not contraception") {
                 info = "About predictions" to
-                    "Next period = last start + your average cycle (last 6 cycles; 28 days until one is logged).\n\n" +
+                    "Next period = last start + your average cycle (last 6 cycles). Until you've logged enough, your answers under Data → Your usual cycle are used, or 28-day cycles and 5-day periods.\n\n" +
                     "Ovulation is estimated 14 days before the next period; the fertile window is the 5 days before it plus the day after.\n\n" +
                     "These are estimates only. Don't rely on them for contraception."
             }
@@ -293,7 +304,7 @@ fun SettingsScreen(vm: CycleViewModel) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete everything?") },
-            text = { Text("All logged days will be erased from this phone. Exported backups are not affected.") },
+            text = { Text("All logged days and your usual cycle answers will be erased from this phone. Exported backups are not affected.") },
             confirmButton = {
                 TextButton(onClick = {
                     vm.deleteAll()
@@ -302,6 +313,13 @@ fun SettingsScreen(vm: CycleViewModel) {
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
         )
+    }
+
+    if (editBaseline) {
+        OnboardingDialog(initial = vm.baseline, showIntro = false) { answers ->
+            answers?.let(vm::updateBaseline)
+            editBaseline = false
+        }
     }
 
     if (confirmAllowScreenshots) {

@@ -19,6 +19,7 @@ import app.privatecycle.data.ReminderKind
 import app.privatecycle.data.ReminderSettings
 import app.privatecycle.data.Reminders
 import app.privatecycle.data.Store
+import app.privatecycle.data.BaselinePrefs
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -125,6 +126,7 @@ class ReminderReceiver : BroadcastReceiver() {
             today,
             ReminderPrefs.date(prefs, ReminderPrefs.LAST_BACKUP),
             ReminderPrefs.date(prefs, ReminderPrefs.LAST_BACKUP_REMINDER),
+            BaselinePrefs.load(prefs),
         )
         val edit = prefs.edit().putString(ReminderPrefs.LAST_RUN, today.toString())
         if (due.any { it.kind == ReminderKind.BACKUP }) edit.putString(ReminderPrefs.LAST_BACKUP_REMINDER, today.toString())

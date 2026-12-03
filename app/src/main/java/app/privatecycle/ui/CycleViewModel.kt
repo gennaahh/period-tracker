@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.privatecycle.data.BackupCrypto
+import app.privatecycle.data.Baseline
+import app.privatecycle.data.BaselinePrefs
 import app.privatecycle.data.BackupException
 import app.privatecycle.data.Codec
 import app.privatecycle.data.DayEntry
@@ -54,6 +56,28 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
 
     var reminders by mutableStateOf(ReminderPrefs.load(prefs))
         private set
+
+    /** The user's answers to the intro questions, used for predictions until there's logged data. */
+    var baseline by mutableStateOf(BaselinePrefs.load(prefs))
+        private set
+
+    private var onboardingDone by mutableStateOf(prefs.getBoolean(BaselinePrefs.ONBOARDING_DONE, false))
+
+    /** The intro is shown once, on a fresh install (or after deleting all data). */
+    val showOnboarding: Boolean
+        get() = loaded && !onboardingDone && entries.isEmpty()
+
+    /** Saves the intro answers; null when the intro was skipped. */
+    fun finishOnboarding(answers: Baseline?) {
+        answers?.let(::updateBaseline)
+        onboardingDone = true
+        prefs.edit().putBoolean(BaselinePrefs.ONBOARDING_DONE, true).apply()
+    }
+
+    fun updateBaseline(b: Baseline) {
+        baseline = b
+        BaselinePrefs.save(prefs, b)
+    }
 
     /** True when there is data but no backup in the last 30 days. */
     val backupOverdue: Boolean
@@ -128,7 +152,13 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         persist()
     }
 
-    fun deleteAll() = replaceAll(emptyList())
+    fun deleteAll() {
+        replaceAll(emptyList())
+        // The intro answers are data about the user's cycle too. Clear them, and show the intro
+        // again the next time the app opens, as on a fresh install.
+        updateBaseline(Baseline())
+        prefs.edit().remove(BaselinePrefs.ONBOARDING_DONE).apply()
+    }
 
     private fun persist() {
         if (!loaded) return
