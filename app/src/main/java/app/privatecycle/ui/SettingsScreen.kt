@@ -407,6 +407,10 @@ fun SettingsScreen(vm: CycleViewModel) {
             title = { Text(title) },
             text = { Text(body) },
             confirmButton = { TextButton(onClick = { info = null }) { Text("OK") } },
+            // The full policy (app + website) lives on the website; it opens in the browser.
+            dismissButton = if (title == "Private by design") {
+                { TextButton(onClick = { openUrl(context, PRIVACY_URL) }) { Text("Privacy policy") } }
+            } else null,
         )
     }
 
@@ -438,6 +442,7 @@ fun SettingsScreen(vm: CycleViewModel) {
 
 private const val REPO_URL = "https://github.com/gennaahh/period-tracker"
 private const val WEBSITE_URL = "https://cycle-period-tracker.netlify.app"
+private const val PRIVACY_URL = "$WEBSITE_URL/privacy"
 
 private fun openUrl(context: Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
