@@ -25,7 +25,7 @@
     font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
   a { color: var(--period); }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
 
   header.top {
     position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line);
@@ -107,13 +107,13 @@
   code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface); padding: 1px 6px; border-radius: 6px; }
 
   @media (max-width: 860px) {
-    .hero { grid-template-columns: 1fr; gap: 24px; padding-top: 32px; }
+    .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 56px; }
     .phones { height: 420px; max-width: 400px; margin: 0 auto; width: 100%; }
     .phone { width: 190px; border-width: 6px; border-radius: 26px; }
     .grid { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 560px) {
-    .wrap { padding: 0 16px; }
+    .wrap { padding-left: 16px; padding-right: 16px; }
     .top nav a:not(.gh) { display: none; }
     .grid { grid-template-columns: 1fr; }
     .phones { height: 360px; }
