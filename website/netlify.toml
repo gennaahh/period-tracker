@@ -1,0 +1,17 @@
+# Static site, no build step. Deployed from the website/ folder.
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "interest-cohort=(), camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy = "default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src https://api.github.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
+# Short link that always lands on the latest release page.
+[[redirects]]
+  from = "/releases"
+  to = "https://github.com/gennaahh/period-tracker/releases/latest"
+  status = 302

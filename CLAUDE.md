@@ -57,3 +57,6 @@ Releases are built and signed by `.github/workflows/release.yml` on GitHub. Clau
 ### Signing key
 - Repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`cycle`), `KEY_PASSWORD`. These are repository secrets, not environment secrets. The user holds the original `cycle-release.jks`.
 - The workflow pins `EXPECTED_CERT_SHA256` and refuses any other key. **Never generate a new key or change that value without explaining to the user first.** A different key means the update can't install over the existing app: the user would have to export a backup, uninstall (which deletes the data) and re-import.
+
+## Website
+`website/` is a static page (no build step) on Netlify: https://cycle-period-tracker.netlify.app (project `cycle-period-tracker`). Its Download button asks GitHub's API for the latest release and links straight to the `.apk` asset; without JS it opens the latest release page. Keep it free of analytics, cookies and external fonts. Screenshots in `website/img/` are copies of `docs/screenshots/`.

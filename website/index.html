@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cycle: a private, offline period tracker</title>
+<meta name="description" content="A period tracker for Android that keeps everything on your phone. No internet permission, no account, no cloud.">
+<meta name="theme-color" content="#E0405E">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #FAFAFB; --surface: #F1F1F4; --card: #FFFFFF; --text: #1B1B1F; --muted: #5C5C66;
+    --line: #E3E3E7; --period: #E0405E; --period-soft: #FDE4EA; --fertile: #2A9D8F; --on-accent: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0B0B0C; --surface: #161618; --card: #1C1C1F; --text: #E6E1E4; --muted: #A8A3AA;
+      --line: #2C2B30; --period: #F0607A; --period-soft: #3A1620; --fertile: #4FC1B2; --on-accent: #1A0A0E;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: var(--period); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; text-decoration: none; color: var(--text); }
+  .brand img { width: 32px; height: 32px; }
+  .top nav a { color: var(--muted); text-decoration: none; margin-left: 18px; font-size: .95rem; }
+  .top nav a:hover { color: var(--text); }
+
+  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; padding-top: 40px; padding-bottom: 64px; }
+  .hero h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.08; margin: 0 0 16px; letter-spacing: -.02em; }
+  .hero h1 em { font-style: normal; color: var(--period); }
+  .lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 28px; max-width: 34ch; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 999px;
+    font-weight: 600; font-size: 1.05rem; text-decoration: none; border: 1.5px solid transparent;
+  }
+  .btn-primary { background: var(--period); color: var(--on-accent); }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-ghost { border-color: var(--line); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--muted); }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  .meta { margin-top: 14px; color: var(--muted); font-size: .9rem; }
+  .meta b { color: var(--text); font-weight: 600; }
+
+  .phones { position: relative; height: 560px; }
+  .phone {
+    position: absolute; width: 250px; border-radius: 34px; overflow: hidden; background: var(--card);
+    border: 8px solid #1B1B1F; box-shadow: 0 30px 60px -20px rgba(0,0,0,.35);
+  }
+  .phone img { display: block; width: 100%; height: auto; }
+  .phone.a { left: 0; top: 30px; transform: rotate(-4deg); }
+  .phone.b { right: 0; top: 0; transform: rotate(3deg); }
+
+  section { padding: 56px 0; }
+  section h2 { font-size: 1.9rem; margin: 0 0 8px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: 0 0 32px; }
+
+  .band { background: var(--surface); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+  .card h3 { margin: 12px 0 6px; font-size: 1.05rem; }
+  .card p { margin: 0; color: var(--muted); font-size: .95rem; }
+  .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--period-soft); color: var(--period); }
+  .ic svg { width: 22px; height: 22px; }
+  .ic.teal { background: color-mix(in srgb, var(--fertile) 16%, transparent); color: var(--fertile); }
+
+  .shots { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 12px; }
+  .shots figure { margin: 0; flex: 0 0 200px; scroll-snap-align: start; }
+  .shots img { width: 100%; height: auto; border-radius: 20px; border: 1px solid var(--line); display: block; }
+  .shots figcaption { text-align: center; color: var(--muted); font-size: .88rem; margin-top: 8px; }
+
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; max-width: 720px; }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 36px 1fr; gap: 14px; align-items: start; }
+  ol.steps li::before {
+    content: counter(s); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--period); color: var(--on-accent); font-weight: 700;
+  }
+  ol.steps p { margin: 6px 0 0; }
+  ol.steps small { color: var(--muted); }
+
+  details { border-bottom: 1px solid var(--line); padding: 16px 0; max-width: 760px; }
+  details summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  details summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 1.3rem; line-height: 1; }
+  details[open] summary::after { content: "−"; }
+  details p { color: var(--muted); margin: 10px 0 0; }
+
+  .final { text-align: center; }
+  .final .cta { justify-content: center; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: .9rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface); padding: 1px 6px; border-radius: 6px; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 24px; padding-top: 16px; }
+    .phones { height: 420px; max-width: 400px; margin: 0 auto; width: 100%; }
+    .phone { width: 190px; border-width: 6px; border-radius: 26px; }
+    .grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 16px; }
+    .top nav a:not(.gh) { display: none; }
+    .grid { grid-template-columns: 1fr; }
+    .phones { height: 360px; }
+    .phone { width: 160px; }
+    .btn { width: 100%; justify-content: center; }
+    .shots figure { flex-basis: 70%; }
+    section { padding: 44px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top wrap">
+  <a class="brand" href="#"><img src="favicon.svg" alt="">Cycle</a>
+  <nav>
+    <a href="#privacy">Privacy</a>
+    <a href="#install">Install</a>
+    <a href="#faq">FAQ</a>
+    <a class="gh" href="https://github.com/gennaahh/period-tracker">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Your cycle stays <em>on your phone.</em></h1>
+      <p class="lead">A period tracker for Android with no internet access, no account and no cloud. Free and open source.</p>
+      <div class="cta">
+        <a class="btn btn-primary js-download" href="https://github.com/gennaahh/period-tracker/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+          Download APK
+        </a>
+        <a class="btn btn-ghost" href="#install">How to install</a>
+      </div>
+      <p class="meta"><span class="js-version">Latest version</span> · Android 8.0+ · not on the Play Store</p>
+    </div>
+    <div class="phones" aria-hidden="true">
+      <div class="phone a"><img src="img/calendar-light.png" alt="" width="461" height="1000"></div>
+      <div class="phone b"><img src="img/calendar-true-black.png" alt="" width="461" height="1000"></div>
+    </div>
+  </div>
+
+  <section class="band" id="privacy">
+    <div class="wrap">
+      <h2>Private by construction</h2>
+      <p class="sub">Not a policy you have to trust. The app simply can't send anything.</p>
+      <div class="grid">
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5 12a10 10 0 0 1 14 0"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M3 3l18 18"/></svg></div>
+          <h3>No internet permission</h3>
+          <p>Android blocks all network access for apps without it. Check it yourself in Settings → Apps → Cycle → Permissions.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M3 3l18 18"/></svg></div>
+          <h3>No cloud, no account</h3>
+          <p>Data lives in the app's private storage. It's excluded from Google and Samsung backups.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></div>
+          <h3>No trackers</h3>
+          <p>No analytics, crash reporting or ads. Only AndroidX and Compose libraries.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+          <h3>Encrypted backups</h3>
+          <p>Export to a file locked with your passphrase (AES-256-GCM). Move it to a new phone yourself.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M3 3l18 18"/></svg></div>
+          <h3>Hidden from screenshots</h3>
+          <p>Screenshots are blocked by default and the app is blank in recent apps.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6"/><path d="m16 6 6 6-6 6"/></svg></div>
+          <h3>Open source</h3>
+          <p>Every line is <a href="https://github.com/gennaahh/period-tracker">on GitHub</a>. Release APKs are built and signed there.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Everything you need, nothing else</h2>
+      <p class="sub">Calendar with predictions, a quick daily log, history and optional reminders.</p>
+      <div class="shots">
+        <figure><img src="img/calendar-light.png" alt="Calendar with period, predicted days and fertile window" width="461" height="1000" loading="lazy"><figcaption>Calendar</figcaption></figure>
+        <figure><img src="img/log-day.png" alt="Logging flow, symptoms and mood for a day" width="461" height="1000" loading="lazy"><figcaption>Log a day</figcaption></figure>
+        <figure><img src="img/history.png" alt="History of cycles with averages" width="461" height="1000" loading="lazy"><figcaption>History</figcaption></figure>
+        <figure><img src="img/settings.png" alt="Settings: theme, reminders, privacy, backup" width="461" height="1000" loading="lazy"><figcaption>Settings</figcaption></figure>
+        <figure><img src="img/calendar-true-black.png" alt="Calendar in true black theme" width="461" height="1000" loading="lazy"><figcaption>True black</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="install">
+    <div class="wrap">
+      <h2>Install in a minute</h2>
+      <p class="sub">Cycle isn't on the Play Store, so Android will ask you to allow the install once.</p>
+      <ol class="steps">
+        <li><div><b>Download the APK</b> on your Android phone.<p><a class="js-download" href="https://github.com/gennaahh/period-tracker/releases/latest"><span class="js-file">Cycle.apk</span></a></p></div></li>
+        <li><div><b>Open the downloaded file.</b><p><small>When asked, allow your browser or My Files to "Install unknown apps". You can turn it off again afterwards.</small></p></div></li>
+        <li><div><b>Samsung phones:</b> turn off <i>Auto Blocker</i> while installing.<p><small>Settings → Security and privacy → Auto Blocker.</small></p></div></li>
+        <li><div><b>Updating?</b> Export a backup in the app first, then install the new APK over the old one.<p><small>Your data stays. The app never goes online, so it can't check for updates itself.</small></p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2>Questions</h2>
+      <details><summary>Is there an iPhone version?</summary><p>No. Cycle is Android only (8.0 or newer).</p></details>
+      <details><summary>How are predictions made?</summary><p>Next period = last start + the average of your last 6 cycles (28 days until you have data, or what you entered in the intro). Ovulation is estimated 14 days before the next period, and the fertile window is the 5 days before it plus the day after.</p></details>
+      <details><summary>Can I use it for contraception?</summary><p>No. The predictions are estimates only and are not suitable as contraception.</p></details>
+      <details><summary>What if I lose my phone?</summary><p>Only an exported backup can bring your data back. Settings → Data → Export backup saves an encrypted file wherever you choose. Forgetting the passphrase means the backup can't be opened. That's the point.</p></details>
+      <details><summary>Why is Android warning me about the file?</summary><p>Android warns about every app installed from outside the Play Store. Release APKs are built from the public source code by GitHub Actions and always signed with the same key, so updates install over the existing app.</p></details>
+      <details><summary>Does this website track me?</summary><p>No cookies, analytics or external fonts. To find the newest APK, your browser asks GitHub's public API, and the download itself comes from GitHub.</p></details>
+    </div>
+  </section>
+
+  <section class="band final">
+    <div class="wrap">
+      <h2>Keep it to yourself.</h2>
+      <p class="sub">Free, open source, and offline for good.</p>
+      <div class="cta">
+        <a class="btn btn-primary js-download" href="https://github.com/gennaahh/period-tracker/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+          Download APK
+        </a>
+      </div>
+      <p class="meta"><span class="js-version">Latest version</span> · <a href="https://github.com/gennaahh/period-tracker/releases">All releases</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Cycle · a private, offline period tracker</span>
+    <span><a href="https://github.com/gennaahh/period-tracker">Source on GitHub</a></span>
+  </div>
+</footer>
+
+<script>
+  // The release asset is named Cycle-<version>.apk, so look up the newest one.
+  // Without JS, or if GitHub's API is unreachable, the buttons open the latest release page.
+  (function () {
+    var api = "https://api.github.com/repos/gennaahh/period-tracker/releases/latest";
+    fetch(api, { headers: { Accept: "application/vnd.github+json" }, referrerPolicy: "no-referrer" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (rel) {
+        var apk = (rel.assets || []).filter(function (a) { return /\.apk$/i.test(a.name); })[0];
+        if (!apk) return;
+        var mb = (apk.size / 1048576).toFixed(1);
+        document.querySelectorAll(".js-download").forEach(function (a) {
+          a.href = apk.browser_download_url;
+          a.setAttribute("download", apk.name);
+        });
+        document.querySelectorAll(".js-version").forEach(function (s) {
+          s.innerHTML = "Version <b>" + rel.tag_name.replace(/^v/, "") + "</b> · " + mb + " MB";
+        });
+        document.querySelectorAll(".js-file").forEach(function (s) { s.textContent = apk.name; });
+      })
+      .catch(function () {});
+  })();
+</script>
+</body>
+</html>

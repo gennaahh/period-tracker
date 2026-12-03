@@ -13,3 +13,6 @@ app/build/
 keystore.properties
 *.jks
 *.keystore
+
+# Netlify CLI link state
+.netlify/
