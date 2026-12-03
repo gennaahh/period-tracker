@@ -103,6 +103,12 @@ object CycleMath {
         val period = HashSet<LocalDate>()
         val fertile = HashSet<LocalDate>()
         val ovulation = HashSet<LocalDate>()
+        // While a period is under way, keep showing its predicted remaining days so the expected end stays visible.
+        if (p.onPeriod) {
+            for (i in 0 until p.avgPeriod) {
+                p.lastPeriod.start.plusDays(i.toLong()).takeIf { !it.isBefore(today) }?.let(period::add)
+            }
+        }
         for (k in 0 until cyclesAhead) {
             val start = p.nextStart.plusDays(k.toLong() * p.avgCycle)
             for (i in 0 until p.avgPeriod) start.plusDays(i.toLong()).takeIf { !it.isBefore(today) }?.let(period::add)

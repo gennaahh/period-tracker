@@ -63,4 +63,27 @@ class CycleMathTest {
         assertTrue(a.plusDays(28) in marks.predictedPeriod)
         assertTrue(a.plusDays(14) in marks.ovulation)
     }
+
+    @Test
+    fun keepsPredictedDaysOfCurrentPeriod() {
+        val a = LocalDate.of(2026, 1, 1)
+        val entries = period(a, 5) + period(a.plusDays(28), 5) + period(a.plusDays(56), 2) // started 2 days ago
+        val periods = CycleMath.periods(entries)
+        val today = a.plusDays(57)
+        val p = CycleMath.predict(periods, today)!!
+        assertTrue(p.onPeriod)
+        val marks = CycleMath.marks(p, today)
+        for (i in 57..59) assertTrue(a.plusDays(i.toLong()) in marks.predictedPeriod)
+        assertFalse(a.plusDays(60) in marks.predictedPeriod) // average period is 4 days
+        assertFalse(a.plusDays(56) in marks.predictedPeriod)
+    }
+
+    @Test
+    fun noLeftoverPredictionAfterPeriodEnds() {
+        val a = LocalDate.of(2026, 1, 1)
+        val periods = CycleMath.periods(period(a, 2))
+        val today = a.plusDays(3) // logging stopped two days ago
+        val marks = CycleMath.marks(CycleMath.predict(periods, today), today)
+        assertFalse(today in marks.predictedPeriod)
+    }
 }
