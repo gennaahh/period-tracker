@@ -104,7 +104,7 @@ fun HomeScreen(vm: CycleViewModel) {
         QuickActions(
             p = prediction,
             todayEntry = entries[today],
-            canEnd = vm.autoLogPeriod && endedOn != today,
+            canEnd = vm.logMode.isAuto && endedOn != today,
             onPeriodStarted = { vm.markPeriodDay(today) },
             onPeriodEnded = {
                 // Only ask which day was the last when yesterday was a period day too.

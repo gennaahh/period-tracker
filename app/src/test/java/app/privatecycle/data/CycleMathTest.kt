@@ -189,6 +189,24 @@ class CycleMathTest {
     }
 
     @Test
+    fun autoLogUntilEndedGoesPastPredictedEndUpToTheLimit() {
+        val a = LocalDate.of(2026, 5, 1)
+        val entries = period(a, 5) // the predicted end (default 5 days) is reached
+        assertEquals(listOf(a.plusDays(5)), CycleMath.autoLogDays(entries, a.plusDays(5), untilEnded = true))
+        val days = CycleMath.autoLogDays(entries, a.plusDays(30), untilEnded = true)
+        assertEquals(a.plusDays(CycleMath.MAX_AUTO_PERIOD - 1L), days.last())
+        assertTrue(CycleMath.autoLogDays(entries, a.plusDays(5), endedOn = a.plusDays(4), untilEnded = true).isEmpty())
+    }
+
+    @Test
+    fun logModeReadsOldAutoLogSetting() {
+        assertEquals(LogMode.UNTIL_PREDICTION, LogMode.fromPref(null, legacyAutoLog = true))
+        assertEquals(LogMode.MANUAL, LogMode.fromPref(null, legacyAutoLog = false))
+        assertEquals(LogMode.UNTIL_ENDED, LogMode.fromPref("UNTIL_ENDED", legacyAutoLog = false))
+        assertEquals(LogMode.UNTIL_PREDICTION, LogMode.fromPref("BOGUS", legacyAutoLog = true))
+    }
+
+    @Test
     fun autoLogNeverAddsTodayWhenAlreadyLoggedOrNothingLogged() {
         val a = LocalDate.of(2026, 5, 1)
         assertTrue(CycleMath.autoLogDays(period(a, 1), a).isEmpty())

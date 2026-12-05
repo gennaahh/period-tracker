@@ -11,6 +11,7 @@ import android.text.format.DateFormat
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.privatecycle.data.DayEntry
+import app.privatecycle.data.LogMode
 import app.privatecycle.data.ReminderSettings
 import app.privatecycle.data.Reminders
 import app.privatecycle.reminders.Notifier
@@ -138,13 +140,7 @@ fun SettingsScreen(vm: CycleViewModel) {
         }
 
         Section("Logging") {
-            SwitchRow(
-                icon = AppIcons.Drop,
-                title = "Auto-log period",
-                subtitle = if (vm.autoLogPeriod) "Each day until you end it" else "Log each day yourself",
-                checked = vm.autoLogPeriod,
-                onCheckedChange = vm::updateAutoLogPeriod,
-            )
+            LogModeTiles(vm.logMode, vm::updateLogMode)
         }
 
         Section("Reminders") {
@@ -244,12 +240,6 @@ fun SettingsScreen(vm: CycleViewModel) {
                     "Next period = last start + your average cycle (last 6 cycles). Until you've logged enough, your answers under Data → Your usual cycle are used, or 28-day cycles and 5-day periods.\n\n" +
                     "Ovulation is estimated 14 days before the next period; the fertile window is the 5 days before it plus the day after.\n\n" +
                     "These are estimates only. Don't rely on them for contraception."
-            }
-            RowDivider()
-            SettingsRow(AppIcons.Drop, "About auto-log", "How period days are logged") {
-                info = "About auto-log" to
-                    "Once a period day is logged, the next days are logged for you when you open the app, up to the predicted end. Tap \"Period ended\" to stop earlier; tap a day to change its flow.\n\n" +
-                    "Turn off Settings → Logging → Auto-log period to log every day yourself."
             }
             RowDivider()
             SettingsRow(AppIcons.Sparkle, "What's new", "Changes in each version") { showChangelog = true }
@@ -567,6 +557,40 @@ private fun AccentSwatch(accent: Accent, selected: Boolean, onClick: () -> Unit)
                 tint = accent.palette.onSwatch,
                 modifier = Modifier.size(20.dp),
             )
+        }
+    }
+}
+
+// ---------------------------------------------------------------- logging
+
+/** One tile per [LogMode]; the active one is drawn in the accent colour. */
+@Composable
+private fun LogModeTiles(selected: LogMode, onSelect: (LogMode) -> Unit) {
+    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LogMode.entries.forEach { mode ->
+            val active = mode == selected
+            val colors = MaterialTheme.colorScheme
+            Surface(
+                selected = active,
+                onClick = { onSelect(mode) },
+                shape = MaterialTheme.shapes.medium,
+                color = if (active) colors.primaryContainer else colors.surfaceContainerHigh,
+                border = if (active) BorderStroke(2.dp, colors.primary) else null,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(
+                        mode.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (active) colors.onPrimaryContainer else colors.onSurface,
+                    )
+                    Text(
+                        mode.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }

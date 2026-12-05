@@ -18,6 +18,7 @@ import app.privatecycle.data.Codec
 import app.privatecycle.data.CycleMath
 import app.privatecycle.data.DayEntry
 import app.privatecycle.data.FlowLevel
+import app.privatecycle.data.LogMode
 import app.privatecycle.data.ReminderSettings
 import app.privatecycle.data.Reminders
 import app.privatecycle.reminders.ReminderPrefs
@@ -112,10 +113,12 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Auto-log (default): once a period is logged, the following days are logged too, up to its
-     * predicted end, until the user marks it as ended. Off: every day is logged by hand.
+     * How period days are logged (see [LogMode]). Auto until the predicted end is the default.
+     * Older versions stored only `auto_log_period`, which maps to Manual or that default.
      */
-    var autoLogPeriod by mutableStateOf(prefs.getBoolean(KEY_AUTO_LOG_PERIOD, true))
+    var logMode by mutableStateOf(
+        LogMode.fromPref(prefs.getString(KEY_LOG_MODE, null), prefs.getBoolean(KEY_AUTO_LOG_PERIOD, true))
+    )
         private set
 
     /** The last day of a period the user marked as ended (see [CycleMath.autoLogDays]). */
@@ -124,9 +127,9 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
     )
         private set
 
-    fun updateAutoLogPeriod(on: Boolean) {
-        autoLogPeriod = on
-        prefs.edit().putBoolean(KEY_AUTO_LOG_PERIOD, on).apply()
+    fun updateLogMode(mode: LogMode) {
+        logMode = mode
+        prefs.edit().putString(KEY_LOG_MODE, mode.name).putBoolean(KEY_AUTO_LOG_PERIOD, mode.isAuto).apply()
         autoLog()
     }
 
@@ -137,8 +140,10 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Logs the days of a period under way up to today. Runs on open, on resume and after every change. */
     fun autoLog(today: LocalDate = LocalDate.now()) {
-        if (!loaded || !autoLogPeriod) return
-        val days = CycleMath.autoLogDays(entries.values, today, baseline, periodEndedOn)
+        if (!loaded || !logMode.isAuto) return
+        val days = CycleMath.autoLogDays(
+            entries.values, today, baseline, periodEndedOn, untilEnded = logMode == LogMode.UNTIL_ENDED,
+        )
         if (days.isEmpty()) return
         // Carry on with the flow of the last logged day; the user can change it.
         val flow = entries[days.first().minusDays(1)]?.flow?.takeIf { it.isPeriod } ?: FlowLevel.MEDIUM
@@ -202,7 +207,7 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         entries = if (entry.isEmpty) entries - entry.date else entries + (entry.date to entry)
         // Clearing the day after the last logged period day means the period ended the day before,
         // so auto-log mustn't add the day back.
-        if (autoLogPeriod && wasPeriod && !entry.flow.isPeriod) {
+        if (logMode.isAuto && wasPeriod && !entry.flow.isPeriod) {
             CycleMath.periods(entries.values).lastOrNull()
                 ?.takeIf { it.end.plusDays(1) == entry.date }
                 ?.let { markPeriodEnded(it.end) }
@@ -278,6 +283,7 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         const val KEY_ACCENT = "accent"
         const val KEY_BLOCK_SCREENSHOTS = "block_screenshots"
         const val KEY_AUTO_LOG_PERIOD = "auto_log_period"
+        const val KEY_LOG_MODE = "log_mode"
         const val KEY_PERIOD_ENDED_ON = "period_ended_on"
         const val MAX_BACKUP_BYTES = 50 * 1024 * 1024
     }

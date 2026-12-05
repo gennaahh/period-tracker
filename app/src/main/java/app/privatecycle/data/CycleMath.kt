@@ -35,6 +35,8 @@ data class Marks(
 object CycleMath {
     const val DEFAULT_CYCLE = 28
     const val DEFAULT_PERIOD = 5
+    /** Safety limit for [LogMode.UNTIL_ENDED], in case "Period ended" is forgotten. */
+    const val MAX_AUTO_PERIOD = 14
     private const val LUTEAL_PHASE = 14
     /** Period days separated by at most one unlogged day still count as the same period. */
     private const val MAX_GAP = 2
@@ -126,6 +128,8 @@ object CycleMath {
      * [today], while the period is predicted to last (its start + the average period length).
      * Nothing is added once the user has marked that period as ended ([endedOn]), and days up to
      * [doneThrough] were already handled, so days the user removed are not added again.
+     * With [untilEnded], days are added until the user ends the period, not just to its predicted
+     * end (at most [MAX_AUTO_PERIOD] days in all).
      */
     fun autoLogDays(
         entries: Collection<DayEntry>,
@@ -133,6 +137,7 @@ object CycleMath {
         baseline: Baseline = Baseline(),
         endedOn: LocalDate? = null,
         doneThrough: LocalDate? = null,
+        untilEnded: Boolean = false,
     ): List<LocalDate> {
         val periods = periods(entries)
         val last = periods.lastOrNull() ?: return emptyList()
@@ -141,7 +146,8 @@ object CycleMath {
         if (doneThrough != null && !first.isAfter(doneThrough)) return emptyList()
         // The period being filled in isn't finished, so it doesn't count towards the average.
         val avgPeriod = averagePeriodLength(periods.dropLast(1), baseline.period ?: DEFAULT_PERIOD)
-        val lastDay = minOf(today, last.start.plusDays(avgPeriod - 1L))
+        val length = if (untilEnded) MAX_AUTO_PERIOD else avgPeriod
+        val lastDay = minOf(today, last.start.plusDays(length - 1L))
         return generateSequence(first) { it.plusDays(1) }.takeWhile { !it.isAfter(lastDay) }.toList()
     }
 

@@ -47,7 +47,7 @@ Privacy policy: https://cycle-period-tracker.netlify.app/privacy
 - A short intro on first open asks when your last period started and your usual cycle and period length, so predictions work before anything is logged (change the answers in *Settings → Data → Your usual cycle*)
 - Per-day log: flow (spotting → heavy), symptoms, mood, note
 - One tap to mark "Period started" or edit today
-- Auto-log (on by default): after a period day is logged, the following days are logged for you up to the predicted end, until you tap "Period ended". Turn it off in *Settings → Logging* to log every day by hand
+- Logging modes (*Settings → Logging*): **Manual** (log every day by hand), **Auto until predicted end** (default: after a period day is logged, the following days are logged for you up to the predicted end, or until you tap "Period ended") and **Auto until you end it** (days are logged until you tap "Period ended", at most 14)
 - History: every cycle with period and cycle length, averages, most frequent symptoms
 - **Encrypted backup export / import** (see below)
 - Optional reminders (all off by default): upcoming period (on the day or up to 3 days before; tap the row to change), fertile window, daily log, overdue backup, at a time you choose, on time without changing battery settings. "Send a test" checks that notifications get through. The lock screen only shows "Reminder".
