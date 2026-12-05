@@ -13,8 +13,13 @@ data class Release(val version: String, val date: LocalDate, val changes: List<S
 object Changelog {
     val releases = listOf(
         Release(
-            "1.12", LocalDate.of(2026, 12, 5), listOf(
+            "1.13", LocalDate.of(2026, 12, 5), listOf(
                 "Choose how period days are logged in Settings → Logging: manually, automatically up to the predicted end, or automatically until you tap \"Period ended\".",
+            )
+        ),
+        Release(
+            "1.12", LocalDate.of(2026, 12, 5), listOf(
+                "Once a period day is logged, the next days are logged for you up to the predicted end. Tap \"Period ended\" to stop earlier. Prefer logging every day yourself? Turn it off in Settings → Logging.",
                 "What's new: this list, shown after each update and in Settings → About.",
             )
         ),
