@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.PaddingValues
@@ -81,9 +82,11 @@ fun HomeScreen(vm: CycleViewModel) {
     val entries = vm.entries
     val periods = remember(entries) { CycleMath.periods(entries.values) }
     val baseline = vm.baseline
-    val prediction = remember(periods, today, baseline) { CycleMath.predict(periods, today, baseline) }
+    val endedOn = vm.periodEndedOn
+    val prediction = remember(periods, today, baseline, endedOn) { CycleMath.predict(periods, today, baseline, endedOn) }
     val marks = remember(prediction, today) { CycleMath.marks(prediction, today) }
     var editing by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var askEnd by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 8.dp)) {
         StatusCard(p = prediction, today = today)
@@ -101,8 +104,26 @@ fun HomeScreen(vm: CycleViewModel) {
         QuickActions(
             p = prediction,
             todayEntry = entries[today],
+            canEnd = vm.autoLogPeriod && endedOn != today,
             onPeriodStarted = { vm.markPeriodDay(today) },
+            onPeriodEnded = {
+                // Only ask which day was the last when yesterday was a period day too.
+                if (entries[today.minusDays(1)]?.flow?.isPeriod == true) askEnd = true else vm.endPeriod(today)
+            },
             onLogToday = { editing = today },
+        )
+    }
+
+    if (askEnd) {
+        AlertDialog(
+            onDismissRequest = { askEnd = false },
+            title = { Text("Last day of your period?") },
+            confirmButton = {
+                TextButton(onClick = { vm.endPeriod(today); askEnd = false }) { Text("Today") }
+            },
+            dismissButton = {
+                TextButton(onClick = { vm.endPeriod(today.minusDays(1)); askEnd = false }) { Text("Yesterday") }
+            },
         )
     }
 
@@ -167,7 +188,9 @@ private fun StatusCard(p: Prediction?, today: LocalDate) {
 private fun QuickActions(
     p: Prediction?,
     todayEntry: DayEntry?,
+    canEnd: Boolean,
     onPeriodStarted: () -> Unit,
+    onPeriodEnded: () -> Unit,
     onLogToday: () -> Unit,
 ) {
     val loggedPeriodToday = todayEntry?.flow?.isPeriod == true
@@ -183,7 +206,19 @@ private fun QuickActions(
             Text(if (todayEntry == null) "Log today" else "Edit today")
         }
         // Period button on the right, nearest the thumb.
-        if (!loggedPeriodToday) {
+        if (loggedPeriodToday && canEnd) {
+            // Auto-log keeps logging the period until it's marked as ended.
+            OutlinedButton(
+                onClick = onPeriodEnded,
+                modifier = Modifier.weight(1f),
+                contentPadding = contentPadding,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = CycleColors.period),
+            ) {
+                Icon(AppIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Period ended")
+            }
+        } else if (!loggedPeriodToday) {
             Button(
                 onClick = onPeriodStarted,
                 modifier = Modifier.weight(1f),

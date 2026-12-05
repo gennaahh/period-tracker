@@ -136,6 +136,16 @@ fun SettingsScreen(vm: CycleViewModel) {
             AppearanceSettings(vm.appearance, vm::updateAppearance)
         }
 
+        Section("Logging") {
+            SwitchRow(
+                icon = AppIcons.Drop,
+                title = "Auto-log period",
+                subtitle = if (vm.autoLogPeriod) "Each day until you end it" else "Log each day yourself",
+                checked = vm.autoLogPeriod,
+                onCheckedChange = vm::updateAutoLogPeriod,
+            )
+        }
+
         Section("Reminders") {
             val r = vm.reminders
             SwitchRow(
@@ -233,6 +243,12 @@ fun SettingsScreen(vm: CycleViewModel) {
                     "Next period = last start + your average cycle (last 6 cycles). Until you've logged enough, your answers under Data → Your usual cycle are used, or 28-day cycles and 5-day periods.\n\n" +
                     "Ovulation is estimated 14 days before the next period; the fertile window is the 5 days before it plus the day after.\n\n" +
                     "These are estimates only. Don't rely on them for contraception."
+            }
+            RowDivider()
+            SettingsRow(AppIcons.Drop, "About auto-log", "How period days are logged") {
+                info = "About auto-log" to
+                    "Once a period day is logged, the next days are logged for you when you open the app, up to the predicted end. Tap \"Period ended\" to stop earlier; tap a day to change its flow.\n\n" +
+                    "Turn off Settings → Logging → Auto-log period to log every day yourself."
             }
             RowDivider()
             // The app never goes online, so updates are downloaded from the website by the user.

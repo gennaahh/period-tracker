@@ -13,6 +13,7 @@ import app.privatecycle.data.Baseline
 import app.privatecycle.data.BaselinePrefs
 import app.privatecycle.data.BackupException
 import app.privatecycle.data.Codec
+import app.privatecycle.data.CycleMath
 import app.privatecycle.data.DayEntry
 import app.privatecycle.data.FlowLevel
 import app.privatecycle.data.ReminderSettings
@@ -99,6 +100,49 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putBoolean(KEY_BLOCK_SCREENSHOTS, block).apply()
     }
 
+    /**
+     * Auto-log (default): once a period is logged, the following days are logged too, up to its
+     * predicted end, until the user marks it as ended. Off: every day is logged by hand.
+     */
+    var autoLogPeriod by mutableStateOf(prefs.getBoolean(KEY_AUTO_LOG_PERIOD, true))
+        private set
+
+    /** The last day of a period the user marked as ended (see [CycleMath.autoLogDays]). */
+    var periodEndedOn by mutableStateOf(
+        prefs.getString(KEY_PERIOD_ENDED_ON, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    )
+        private set
+
+    fun updateAutoLogPeriod(on: Boolean) {
+        autoLogPeriod = on
+        prefs.edit().putBoolean(KEY_AUTO_LOG_PERIOD, on).apply()
+        autoLog()
+    }
+
+    private fun setPeriodEndedOn(date: LocalDate?) {
+        periodEndedOn = date
+        prefs.edit().apply { if (date != null) putString(KEY_PERIOD_ENDED_ON, date.toString()) else remove(KEY_PERIOD_ENDED_ON) }.apply()
+    }
+
+    /** Logs the days of a period under way up to today. Runs on open, on resume and after every change. */
+    fun autoLog(today: LocalDate = LocalDate.now()) {
+        if (!loaded || !autoLogPeriod) return
+        val days = CycleMath.autoLogDays(entries.values, today, baseline, periodEndedOn)
+        if (days.isEmpty()) return
+        // Carry on with the flow of the last logged day; the user can change it.
+        val flow = entries[days.first().minusDays(1)]?.flow?.takeIf { it.isPeriod } ?: FlowLevel.MEDIUM
+        entries = entries + days.associateWith { d -> (entries[d] ?: DayEntry(d)).copy(flow = flow) }
+        persist()
+    }
+
+    /** "Period ended": [lastDay] is today or yesterday. A today that isn't a period day is cleared. */
+    fun endPeriod(lastDay: LocalDate, today: LocalDate = LocalDate.now()) {
+        if (lastDay.isBefore(today)) {
+            entries[today]?.takeIf { it.flow.isPeriod }?.let { upsert(it.copy(flow = FlowLevel.NONE)) }
+        }
+        setPeriodEndedOn(lastDay)
+    }
+
     fun updateAppearance(a: Appearance) {
         appearance = a
         prefs.edit()
@@ -122,6 +166,7 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 entries = withContext(Dispatchers.IO) { store.load() }.associateBy { it.date }
                 loaded = true
+                autoLog()
             } catch (e: Exception) {
                 // Never continue (and overwrite) if the data file can't be read.
                 loadError = e.message ?: e.javaClass.simpleName
@@ -139,8 +184,17 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun upsert(entry: DayEntry) {
+        val wasPeriod = entries[entry.date]?.flow?.isPeriod == true
         entries = if (entry.isEmpty) entries - entry.date else entries + (entry.date to entry)
+        // Clearing the day after the last logged period day means the period ended the day before,
+        // so auto-log mustn't add the day back.
+        if (autoLogPeriod && wasPeriod && !entry.flow.isPeriod) {
+            CycleMath.periods(entries.values).lastOrNull()
+                ?.takeIf { it.end.plusDays(1) == entry.date }
+                ?.let { setPeriodEndedOn(it.end) }
+        }
         persist()
+        autoLog()
     }
 
     fun markPeriodDay(date: LocalDate) {
@@ -151,6 +205,7 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
     fun replaceAll(list: List<DayEntry>) {
         entries = list.filterNot { it.isEmpty }.associateBy { it.date }
         persist()
+        autoLog()
     }
 
     fun deleteAll() {
@@ -158,6 +213,7 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         // The intro answers are data about the user's cycle too. Clear them, and show the intro
         // again the next time the app opens, as on a fresh install.
         updateBaseline(Baseline())
+        setPeriodEndedOn(null)
         prefs.edit().remove(BaselinePrefs.ONBOARDING_DONE).apply()
     }
 
@@ -207,6 +263,8 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         const val KEY_PURE_BLACK = "pure_black"
         const val KEY_ACCENT = "accent"
         const val KEY_BLOCK_SCREENSHOTS = "block_screenshots"
+        const val KEY_AUTO_LOG_PERIOD = "auto_log_period"
+        const val KEY_PERIOD_ENDED_ON = "period_ended_on"
         const val MAX_BACKUP_BYTES = 50 * 1024 * 1024
     }
 }

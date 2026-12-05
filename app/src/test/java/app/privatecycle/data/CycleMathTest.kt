@@ -161,4 +161,45 @@ class CycleMathTest {
         assertTrue(a.plusDays(5) in marks.predictedPeriod)
         assertFalse(a.plusDays(6) in marks.predictedPeriod)
     }
+
+    @Test
+    fun autoLogFillsDaysUpToTodayWithinPredictedPeriod() {
+        val a = LocalDate.of(2026, 5, 1)
+        val entries = period(a, 2) // days 1-2 logged, default 5-day period
+        assertEquals(listOf(a.plusDays(2)), CycleMath.autoLogDays(entries, a.plusDays(2)))
+        // Not opened for a few days: the missed days are filled, but not past the predicted end.
+        assertEquals((2..4).map { a.plusDays(it.toLong()) }, CycleMath.autoLogDays(entries, a.plusDays(8)))
+        assertTrue(CycleMath.autoLogDays(period(a, 5), a.plusDays(5)).isEmpty())
+    }
+
+    @Test
+    fun autoLogUsesUsualPeriodLength() {
+        val a = LocalDate.of(2026, 5, 1)
+        val entries = period(a, 1)
+        assertEquals(listOf(a.plusDays(1)), CycleMath.autoLogDays(entries, a.plusDays(5), Baseline(period = 2)))
+    }
+
+    @Test
+    fun autoLogStopsWhenPeriodEnded() {
+        val a = LocalDate.of(2026, 5, 1)
+        val entries = period(a, 3)
+        assertTrue(CycleMath.autoLogDays(entries, a.plusDays(3), endedOn = a.plusDays(2)).isEmpty())
+        // An old "ended" mark doesn't stop a newer period.
+        assertEquals(listOf(a.plusDays(3)), CycleMath.autoLogDays(entries, a.plusDays(3), endedOn = a.minusDays(20)))
+    }
+
+    @Test
+    fun autoLogNeverAddsTodayWhenAlreadyLoggedOrNothingLogged() {
+        val a = LocalDate.of(2026, 5, 1)
+        assertTrue(CycleMath.autoLogDays(period(a, 1), a).isEmpty())
+        assertTrue(CycleMath.autoLogDays(emptyList(), a).isEmpty())
+    }
+
+    @Test
+    fun endedPeriodHasNoGraceDay() {
+        val a = LocalDate.of(2026, 5, 1)
+        val periods = CycleMath.periods(period(a, 3))
+        assertTrue(CycleMath.predict(periods, a.plusDays(3))!!.onPeriod)
+        assertFalse(CycleMath.predict(periods, a.plusDays(3), endedOn = a.plusDays(2))!!.onPeriod)
+    }
 }

@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.privatecycle.ui.CycleApp
 import app.privatecycle.ui.CycleTheme
@@ -48,5 +49,11 @@ class MainActivity : ComponentActivity() {
             }
             CycleTheme(appearance, dark) { CycleApp(vm) }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The app may be reopened on a later day: log the days of a period under way.
+        ViewModelProvider(this)[CycleViewModel::class.java].autoLog()
     }
 }

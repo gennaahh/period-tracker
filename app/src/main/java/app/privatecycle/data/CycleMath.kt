@@ -78,10 +78,18 @@ object CycleMath {
      * [baseline] holds the user's answers from the intro questions. They fill in for missing data:
      * the typical cycle and period lengths until logged ones exist, and the last period start when
      * it is later than anything logged.
+     *
+     * [endedOn] is the last day of a period the user marked as ended. When it is the last logged
+     * day, the period is over that day (no grace day for an unlogged last day).
      */
-    fun predict(periods: List<Period>, today: LocalDate, baseline: Baseline = Baseline()): Prediction? {
+    fun predict(
+        periods: List<Period>,
+        today: LocalDate,
+        baseline: Baseline = Baseline(),
+        endedOn: LocalDate? = null,
+    ): Prediction? {
         // A period still under way isn't finished, so it doesn't count towards the average length yet.
-        val ongoing = periods.lastOrNull()?.let { !today.isAfter(it.end.plusDays(1)) } == true
+        val ongoing = periods.lastOrNull()?.let { it.end != endedOn && !today.isAfter(it.end.plusDays(1)) } == true
         val avgPeriod = averagePeriodLength(
             if (ongoing) periods.dropLast(1) else periods,
             baseline.period ?: DEFAULT_PERIOD,
@@ -95,7 +103,7 @@ object CycleMath {
         val next = last.start.plusDays(avgCycle.toLong())
         val ovulation = next.minusDays(LUTEAL_PHASE.toLong())
         // Logged periods get a day's grace for an unlogged last day; an estimated one ends when estimated.
-        val lastDay = if (last === estimated) last.end else last.end.plusDays(1)
+        val lastDay = if (last === estimated || last.end == endedOn) last.end else last.end.plusDays(1)
         val onPeriod = !today.isBefore(last.start) && !today.isAfter(lastDay) &&
             DAYS.between(last.start, today) < 14
         return Prediction(
@@ -111,6 +119,30 @@ object CycleMath {
             fertileEnd = ovulation.plusDays(1),
             onPeriod = onPeriod,
         )
+    }
+
+    /**
+     * Days to log automatically as period days: the days after the last logged period day, up to
+     * [today], while the period is predicted to last (its start + the average period length).
+     * Nothing is added once the user has marked that period as ended ([endedOn]), and days up to
+     * [doneThrough] were already handled, so days the user removed are not added again.
+     */
+    fun autoLogDays(
+        entries: Collection<DayEntry>,
+        today: LocalDate,
+        baseline: Baseline = Baseline(),
+        endedOn: LocalDate? = null,
+        doneThrough: LocalDate? = null,
+    ): List<LocalDate> {
+        val periods = periods(entries)
+        val last = periods.lastOrNull() ?: return emptyList()
+        if (last.end == endedOn || !last.end.isBefore(today)) return emptyList()
+        val first = last.end.plusDays(1)
+        if (doneThrough != null && !first.isAfter(doneThrough)) return emptyList()
+        // The period being filled in isn't finished, so it doesn't count towards the average.
+        val avgPeriod = averagePeriodLength(periods.dropLast(1), baseline.period ?: DEFAULT_PERIOD)
+        val lastDay = minOf(today, last.start.plusDays(avgPeriod - 1L))
+        return generateSequence(first) { it.plusDays(1) }.takeWhile { !it.isAfter(lastDay) }.toList()
     }
 
     /** Calendar highlights for today and the future (past days show only what was logged). */
