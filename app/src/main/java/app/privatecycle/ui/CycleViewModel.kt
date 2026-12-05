@@ -119,7 +119,7 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         autoLog()
     }
 
-    private fun setPeriodEndedOn(date: LocalDate?) {
+    private fun markPeriodEnded(date: LocalDate?) {
         periodEndedOn = date
         prefs.edit().apply { if (date != null) putString(KEY_PERIOD_ENDED_ON, date.toString()) else remove(KEY_PERIOD_ENDED_ON) }.apply()
     }
@@ -140,7 +140,7 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         if (lastDay.isBefore(today)) {
             entries[today]?.takeIf { it.flow.isPeriod }?.let { upsert(it.copy(flow = FlowLevel.NONE)) }
         }
-        setPeriodEndedOn(lastDay)
+        markPeriodEnded(lastDay)
     }
 
     fun updateAppearance(a: Appearance) {
@@ -191,7 +191,7 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         if (autoLogPeriod && wasPeriod && !entry.flow.isPeriod) {
             CycleMath.periods(entries.values).lastOrNull()
                 ?.takeIf { it.end.plusDays(1) == entry.date }
-                ?.let { setPeriodEndedOn(it.end) }
+                ?.let { markPeriodEnded(it.end) }
         }
         persist()
         autoLog()
@@ -213,7 +213,7 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         // The intro answers are data about the user's cycle too. Clear them, and show the intro
         // again the next time the app opens, as on a fresh install.
         updateBaseline(Baseline())
-        setPeriodEndedOn(null)
+        markPeriodEnded(null)
         prefs.edit().remove(BaselinePrefs.ONBOARDING_DONE).apply()
     }
 
