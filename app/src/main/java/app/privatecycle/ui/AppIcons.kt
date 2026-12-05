@@ -155,6 +155,12 @@ object AppIcons {
         stroke("M8.7 10.7l6.6-3.9")
         stroke("M8.7 13.3l6.6 3.9")
     }
+    // A four-point sparkle, for "What's new".
+    val Sparkle = icon("Sparkle") {
+        stroke("M11 3.5c.6 4.1 2.4 5.9 6.5 6.5-4.1.6-5.9 2.4-6.5 6.5-.6-4.1-2.4-5.9-6.5-6.5 4.1-.6 5.9-2.4 6.5-6.5Z")
+        stroke("M18.5 15.5v5")
+        stroke("M16 18h5")
+    }
     val Check = icon("Check") { stroke("M5 12.5l4.75 4.75L19 7.25", width = 2.6f) }
 }
 

@@ -14,8 +14,8 @@ android {
         applicationId = "app.privatecycle"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.11"
+        versionCode = 13
+        versionName = "1.12"
     }
 
     // Release signing key lives in keystore.properties + cycle-release.jks (project root).
@@ -54,6 +54,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

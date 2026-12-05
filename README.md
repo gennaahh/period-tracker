@@ -52,6 +52,7 @@ Privacy policy: https://cycle-period-tracker.netlify.app/privacy
 - **Encrypted backup export / import** (see below)
 - Optional reminders (all off by default): upcoming period (on the day or up to 3 days before; tap the row to change), fertile window, daily log, overdue backup, at a time you choose, on time without changing battery settings. "Send a test" checks that notifications get through. The lock screen only shows "Reminder".
 - Themes: Auto / Light / Dark, an optional true-black (AMOLED) mode, and seven accent colours (pink, red, orange, yellow, green, blue, purple) tuned for both light and dark
+- *What's new* after each update (also in *Settings → About*), with every version's changes
 - Screenshot blocking on by default (*Settings → Privacy*); turning it off asks you to confirm first
 
 ## Backups

@@ -13,7 +13,7 @@ Cycle is a private, offline period tracker for Android (Kotlin + Jetpack Compose
 The user has real data on the phone, so updates must keep reading it:
 - Local data: `files/cycle_data.json`, written by `Codec` in `data/Store.kt`. Only add fields, with defaults. Never rename or remove existing ones.
 - Backup files (`data/BackupCrypto.kt`): format `PCBK` v1 (PBKDF2-SHA256, AES-256-GCM). Old backups must always stay importable. If the format must change, bump the format byte and keep decrypting v1.
-- Settings in SharedPreferences `settings`: `theme_mode`, `pure_black`, `accent`, `last_backup`, `block_screenshots` (default true), `auto_log_period` (default true) and `period_ended_on` (last day of a period marked ended, stops auto-log), and reminders: `reminder_period`, `reminder_period_days`, `reminder_fertile`, `reminder_daily_log`, `reminder_backup`, `reminder_hour`, `reminder_minute`, `reminder_last_run`, `reminder_last_backup`, `reminder_sent` (kinds sent today; each reminder at most once a day), the diagnostics shown in the test notification (`reminder_diag_scheduled`, `reminder_diag_fired`, `reminder_diag_check`), and the intro answers (`data/Baseline.kt`): `onboarding_done`, `estimate_last_start`, `estimate_cycle`, `estimate_period`. Old `accent` names (ROSE, CORAL, …) are mapped by `Accent.fromPref`.
+- Settings in SharedPreferences `settings`: `theme_mode`, `pure_black`, `accent`, `last_backup`, `block_screenshots` (default true), `changelog_seen` (versionCode whose changelog was shown), `auto_log_period` (default true) and `period_ended_on` (last day of a period marked ended, stops auto-log), and reminders: `reminder_period`, `reminder_period_days`, `reminder_fertile`, `reminder_daily_log`, `reminder_backup`, `reminder_hour`, `reminder_minute`, `reminder_last_run`, `reminder_last_backup`, `reminder_sent` (kinds sent today; each reminder at most once a day), the diagnostics shown in the test notification (`reminder_diag_scheduled`, `reminder_diag_fired`, `reminder_diag_check`), and the intro answers (`data/Baseline.kt`): `onboarding_done`, `estimate_last_start`, `estimate_cycle`, `estimate_period`. Old `accent` names (ROSE, CORAL, …) are mapped by `Accent.fromPref`.
 
 ## UI conventions (user preferences)
 - Minimal text. Put explanations behind a tap (an info dialog), not on screen.
@@ -35,6 +35,7 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties   # or /opt/android-sdk
 Releases are built and signed by `.github/workflows/release.yml` on GitHub. Claude sessions can't create GitHub releases directly (that API returns 403), and `gh` commands that use GraphQL (`gh release list/view/download`) are also blocked. Use `gh api` REST calls.
 
 1. **Bump the version** in `app/build.gradle.kts`: `versionCode` +1 (must always increase) and `versionName` (e.g. `1.1` → `1.2`). The tag is derived as `v<versionName>`.
+   Add the version's entry at the top of `data/Changelog.kt` (user-facing changes only, short; set its date to the release day). It's shown in a popup after the update and in Settings → About → What's new. A unit test fails if the newest entry doesn't match `versionName`.
 2. Run the tests and build locally if the SDK is available, then commit and push to `main`.
 3. **Trigger the release.** Ask the user first, since it publishes publicly:
    ```bash

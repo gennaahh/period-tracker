@@ -74,5 +74,7 @@ fun CycleApp(vm: CycleViewModel) {
 
     if (vm.showOnboarding) {
         OnboardingDialog(initial = vm.baseline, showIntro = true, onDone = vm::finishOnboarding)
+    } else if (vm.showChangelog) {
+        ChangelogDialog(onDismiss = vm::dismissChangelog)
     }
 }

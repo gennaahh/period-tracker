@@ -12,6 +12,8 @@ import app.privatecycle.data.BackupCrypto
 import app.privatecycle.data.Baseline
 import app.privatecycle.data.BaselinePrefs
 import app.privatecycle.data.BackupException
+import app.privatecycle.BuildConfig
+import app.privatecycle.data.Changelog
 import app.privatecycle.data.Codec
 import app.privatecycle.data.CycleMath
 import app.privatecycle.data.DayEntry
@@ -73,6 +75,15 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
         answers?.let(::updateBaseline)
         onboardingDone = true
         prefs.edit().putBoolean(BaselinePrefs.ONBOARDING_DONE, true).apply()
+    }
+
+    /** Shown once after the app was updated, until dismissed. */
+    var showChangelog by mutableStateOf(false)
+        private set
+
+    fun dismissChangelog() {
+        showChangelog = false
+        Changelog.markSeen(prefs, BuildConfig.VERSION_CODE)
     }
 
     fun updateBaseline(b: Baseline) {
@@ -166,6 +177,9 @@ class CycleViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 entries = withContext(Dispatchers.IO) { store.load() }.associateBy { it.date }
                 loaded = true
+                showChangelog = Changelog.shouldShow(
+                    prefs, BuildConfig.VERSION_CODE, freshInstall = entries.isEmpty() && !onboardingDone,
+                )
                 autoLog()
             } catch (e: Exception) {
                 // Never continue (and overwrite) if the data file can't be read.

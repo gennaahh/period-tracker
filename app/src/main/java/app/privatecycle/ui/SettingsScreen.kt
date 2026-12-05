@@ -95,6 +95,7 @@ fun SettingsScreen(vm: CycleViewModel) {
     var notificationsBlocked by remember { mutableStateOf(false) }
     var confirmAllowScreenshots by remember { mutableStateOf(false) }
     var editBaseline by remember { mutableStateOf(false) }
+    var showChangelog by rememberSaveable { mutableStateOf(false) }
 
     // Turning a reminder on asks for the notification permission first (Android 13+).
     var pendingReminders by remember { mutableStateOf<ReminderSettings?>(null) }
@@ -251,6 +252,8 @@ fun SettingsScreen(vm: CycleViewModel) {
                     "Turn off Settings → Logging → Auto-log period to log every day yourself."
             }
             RowDivider()
+            SettingsRow(AppIcons.Sparkle, "What's new", "Changes in each version") { showChangelog = true }
+            RowDivider()
             // The app never goes online, so updates are downloaded from the website by the user.
             SettingsRow(AppIcons.Import, "Version ${appVersion ?: "?"}", "Get updates on the website") {
                 openUrl(context, WEBSITE_URL)
@@ -333,6 +336,10 @@ fun SettingsScreen(vm: CycleViewModel) {
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
         )
+    }
+
+    if (showChangelog) {
+        ChangelogDialog(onDismiss = { showChangelog = false })
     }
 
     if (editBaseline) {
